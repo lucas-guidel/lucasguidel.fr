@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio — Lucas Guidel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sixtyfour&display=swap">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="landing">
+
+    <!-- État 2 : menu (toujours dans le DOM, masqué par l'intro tant que non déclenché) -->
+    <main class="menu" id="menu">
+        <!-- Vidéo de fond du menu (à déposer dans assets/videos/menu.mp4) -->
+        <video class="menu__video"
+               muted
+               loop
+               playsinline
+               preload="metadata"
+               aria-hidden="true">
+            <source src="assets/videos/menu.mp4" type="video/mp4">
+        </video>
+
+        <!-- Voile sombre par-dessus la vidéo pour la lisibilité du texte -->
+        <div class="menu__overlay" aria-hidden="true"></div>
+
+        <div class="menu__content">
+            <h1 class="menu__title">Bienvenue sur mon portfolio</h1>
+            <nav class="menu__nav" aria-label="Navigation principale">
+                <ul>
+                    <li><a href="accueil.html">Accueil</a></li>
+                    <li><a href="projets.html">Mes Projets</a></li>
+                    <li><a href="contact.html">Me contacter</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        <!-- Bouton activation/désactivation du son de la vidéo -->
+        <button type="button"
+                class="sound-toggle"
+                id="sound-toggle"
+                aria-label="Activer le son"
+                aria-pressed="false">
+            <svg class="sound-toggle__icon" data-icon="muted"
+                 xmlns="http://www.w3.org/2000/svg" width="28" height="28"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <line x1="22" y1="9" x2="16" y2="15"/>
+                <line x1="16" y1="9" x2="22" y2="15"/>
+            </svg>
+            <svg class="sound-toggle__icon" data-icon="on"
+                 xmlns="http://www.w3.org/2000/svg" width="28" height="28"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                 aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+        </button>
+    </main>
+
+    <!-- État 1 : écran d'intro Press Start (par-dessus le menu) -->
+    <div class="intro" id="intro" role="dialog" aria-label="Appuyez pour démarrer">
+        <!-- Vidéo de fond de l'intro (à déposer dans assets/videos/landing-city.mp4) -->
+        <video class="intro__video"
+               autoplay
+               muted
+               loop
+               playsinline
+               preload="auto"
+               aria-hidden="true">
+            <source src="assets/videos/landing-city.mp4" type="video/mp4">
+        </video>
+        <button type="button" class="intro__button" id="intro-button">
+            <span class="intro__title">PRESS START</span>
+        </button>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
