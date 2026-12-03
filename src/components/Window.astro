@@ -1,0 +1,419 @@
+---
+/**
+ * Fenêtre d'appli, rendue ouverte par la page de l'appli (lien direct, référencement, site
+ * utilisable sans JS : fermer est un lien vers le bureau). Le gestionnaire de fenêtres
+ * (`scripts/desktop/window-manager.ts`) la rend déplaçable, redimensionnable, et active réduire
+ * et agrandir, grisés sans JS comme sur macOS quand une commande n'est pas disponible.
+ * Bureau : chrome en verre, contenu sur une couche plus opaque. Mobile : plein écran.
+ */
+import Minus from '@lucide/astro/icons/minus';
+import Plus from '@lucide/astro/icons/plus';
+import X from '@lucide/astro/icons/x';
+import type { WindowAppId } from '@/data/apps';
+import { getTranslator, localizePath, toLocale } from '@/i18n/utils';
+
+interface Props {
+  title: string;
+  app?: WindowAppId | undefined;
+}
+
+const { title, app } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+/** Une fenêtre par appli : la clé fait les ids. Page hors dock (404, styleguide) : `page`. */
+const key = app ?? 'page';
+const titleId = `window-title-${key}`;
+---
+
+<section
+  class="window glass"
+  id={`window-${key}`}
+  aria-labelledby={titleId}
+  data-window={key}
+  data-app-name={app ? t(`nav.${app}`) : title}
+  data-front
+>
+  <header class="window__bar" data-window-bar>
+    <div class="window__lights">
+      <a
+        class="window__light window__light--close"
+        href={localizePath('home', locale)}
+        aria-label={`${t('window.close')} : ${title}`}
+        data-window-action="close"
+      >
+        <X aria-hidden="true" />
+      </a>
+      <button
+        class="window__light window__light--minimize"
+        type="button"
+        disabled
+        data-window-action="minimize"
+      >
+        <Minus aria-hidden="true" />
+        <span class="sr-only">{t('window.minimize')}</span>
+      </button>
+      <button
+        class="window__light window__light--maximize"
+        type="button"
+        disabled
+        aria-pressed="false"
+        data-window-action="maximize"
+      >
+        <Plus aria-hidden="true" />
+        <span class="sr-only">{t('window.maximize')}</span>
+      </button>
+    </div>
+    <p class="window__title" id={titleId} tabindex="-1" data-window-title>
+      {title}
+    </p>
+    <!-- Barre d'outils de l'appli (retour, envoyer…) : remplacée avec le contenu. -->
+    <div class="window__toolbar" data-window-toolbar>
+      <slot name="toolbar" />
+    </div>
+  </header>
+  <div class="window__body" data-window-body>
+    <slot />
+  </div>
+  <span class="window__resize" aria-hidden="true" data-window-resize></span>
+</section>
+
+<style>
+  @layer components {
+    /* ---------- Mobile : appli plein écran ---------- */
+    .window {
+      position: fixed;
+      /* Ordre des fenêtres posé par le gestionnaire (0 = la plus en arrière). */
+      z-index: calc(var(--z-window) + var(--win-z, 0));
+      inset: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      background-color: var(--surface-content-opaque);
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+
+    .window::before {
+      display: none;
+    }
+
+    /* Réduite dans le dock. */
+    .window[data-minimized] {
+      visibility: hidden;
+    }
+
+    .window__bar {
+      display: grid;
+      grid-template-columns: var(--target-min) 1fr var(--target-min);
+      align-items: center;
+      padding: calc(var(--statusbar-height) + env(safe-area-inset-top)) var(--space-s)
+        var(--space-2xs);
+      border-block-end: 1px solid var(--line);
+    }
+
+    .window__lights {
+      display: contents;
+    }
+
+    /* Mobile : la barre d'outils passe sous le titre, sur toute la largeur. */
+    .window__toolbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2xs);
+      padding-block-start: var(--space-2xs);
+    }
+
+    .window__toolbar:empty {
+      display: none;
+    }
+
+    .window__title:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    .window__resize {
+      display: none;
+    }
+
+    .window__title {
+      grid-column: 2;
+      color: var(--text-strong);
+      font-family: var(--font-display);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-semibold);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .window__light {
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-pill);
+      color: var(--text-strong);
+    }
+
+    .window__light--close {
+      grid-column: 1;
+      grid-row: 1;
+      inline-size: var(--target-min);
+      block-size: var(--target-min);
+      background-color: var(--glass-tint-clear);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    .window__light--close :global(svg) {
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+    }
+
+    .window__light--minimize,
+    .window__light--maximize {
+      display: none;
+    }
+
+    /* Conteneur de référence des applis : leur mise en page suit la taille de la fenêtre. */
+    .window__body {
+      container: window / inline-size;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-block-end: env(safe-area-inset-bottom);
+    }
+
+    /* Une appli à la fois : elle recouvre l'écran d'accueil et le dock, qu'on retire aussi du
+       clavier. Les autres fenêtres (ouvertes sur un écran plus large) attendent dessous. */
+    @media (max-width: 63.99rem) {
+      .window:not([data-front]) {
+        display: none;
+      }
+
+      :global(body:has(.window[data-front]) .home-screen),
+      :global(body:has(.window[data-front]) .dock) {
+        visibility: hidden;
+      }
+    }
+
+    /* ---------- Bureau : fenêtre de verre ---------- */
+    @media (min-width: 64rem) {
+      .window {
+        inset: calc(var(--menubar-height) + var(--desktop-inset)) var(--desktop-inset)
+          calc(var(--dock-height) + var(--dock-offset) + var(--desktop-inset));
+        max-inline-size: 72rem;
+        margin-inline: auto;
+        border-radius: var(--radius-window);
+        background-color: var(--glass-tint);
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+        box-shadow: var(--glass-inner), var(--glass-shadow);
+        overflow: hidden;
+      }
+
+      .window::before {
+        display: block;
+        z-index: 2;
+      }
+
+      .window__bar {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-block-size: 2.75rem;
+        padding: 0 var(--space-s);
+        border-block-end: 1px solid var(--line);
+      }
+
+      .window__lights {
+        display: flex;
+        /* 12 px entre pastilles de 12 px : cibles de 24 px qui ne se chevauchent pas (WCAG 2.5.8). */
+        gap: var(--space-xs);
+      }
+
+      /* Pastille de 12 px, zone cliquable de 24 px (WCAG 2.2). */
+      .window__light {
+        position: relative;
+        inline-size: 0.75rem;
+        block-size: 0.75rem;
+        color: rgb(0 0 0 / 0.6);
+        box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.25);
+      }
+
+      .window__light::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+      }
+
+      .window__light--close {
+        background-color: var(--light-close);
+      }
+
+      .window__light--minimize,
+      .window__light--maximize {
+        display: grid;
+        background-color: var(--light-off);
+        box-shadow: none;
+      }
+
+      .window__light--minimize:enabled {
+        background-color: var(--light-minimize);
+        box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.25);
+      }
+
+      .window__light--maximize:enabled {
+        background-color: var(--light-maximize);
+        box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.25);
+      }
+
+      .window__light:disabled {
+        cursor: default;
+      }
+
+      .window__light :global(svg),
+      .window__light--close :global(svg) {
+        inline-size: 0.5625rem;
+        block-size: 0.5625rem;
+        stroke-width: 3;
+        opacity: 0;
+      }
+
+      .window__lights:hover .window__light:not(:disabled) :global(svg),
+      .window__light:focus-visible :global(svg) {
+        opacity: 1;
+      }
+
+      .window__title {
+        position: absolute;
+        inset-inline: 10rem;
+        font-size: var(--text-sm);
+        pointer-events: none;
+      }
+
+      .window__toolbar {
+        flex: 1;
+        padding: 0;
+        margin-inline-start: var(--space-s);
+      }
+
+      .window__body {
+        background-color: var(--surface-content);
+        padding-block-end: 0;
+      }
+
+      /* Position par défaut d'une nouvelle fenêtre : le gestionnaire la mesure, puis la décale
+         en cascade. Plafonnée pour que plusieurs fenêtres se chevauchent sans se cacher. */
+      .window {
+        max-inline-size: 64rem;
+        max-block-size: 50rem;
+        margin-block-end: auto;
+      }
+
+      @media (min-width: 80rem) {
+        .window {
+          inset-inline-start: calc(var(--widget-column) + var(--desktop-inset) * 2);
+        }
+      }
+
+      /* Position et taille tenues par le gestionnaire (déplacer, redimensionner). */
+      .window[data-managed] {
+        inset: 0 auto auto 0;
+        inline-size: var(--win-w);
+        block-size: var(--win-h);
+        max-inline-size: none;
+        max-block-size: none;
+        margin: 0;
+        translate: var(--win-x) var(--win-y);
+      }
+
+      /* Agrandie : tout l'écran entre la barre de menus et le dock. */
+      .window[data-managed][data-maximized] {
+        inset: calc(var(--menubar-height) + var(--space-2xs)) var(--space-2xs)
+          calc(var(--dock-height) + var(--dock-offset) * 2);
+        inline-size: auto;
+        block-size: auto;
+        translate: none;
+      }
+
+      .window__bar {
+        user-select: none;
+      }
+
+      .window[data-managed]:not([data-maximized]) .window__resize {
+        position: absolute;
+        z-index: 3;
+        inset: auto 0 0 auto;
+        display: block;
+        inline-size: var(--space-m);
+        block-size: var(--space-m);
+        cursor: nwse-resize;
+        touch-action: none;
+      }
+
+      .window__bar {
+        touch-action: none;
+      }
+
+      /* Fenêtre en arrière-plan : pastilles éteintes et titre estompé, comme sur macOS. */
+      .window:not([data-front]) .window__lights:not(:hover) .window__light {
+        background-color: var(--light-off);
+      }
+
+      .window:not([data-front]) .window__title {
+        color: var(--text-muted);
+      }
+
+      :global(:root[data-dragging]) {
+        user-select: none;
+      }
+
+      :global(:root[data-dragging='move']) {
+        cursor: default;
+      }
+
+      :global(:root[data-dragging='resize']) {
+        cursor: nwse-resize;
+      }
+
+      /* Ouverture au premier chargement : la fenêtre monte du dock, le ressort la pose. Les
+         fenêtres ouvertes ensuite sont animées par le gestionnaire, depuis l'icône. */
+      @media (prefers-reduced-motion: no-preference) {
+        .window:not([data-dynamic]) {
+          transform-origin: 50% 100%;
+          animation: window-open var(--dur-spring) var(--ease-spring) backwards;
+        }
+      }
+    }
+
+    @keyframes window-open {
+      from {
+        opacity: 0;
+        transform: translateY(var(--space-xl)) scale(0.9);
+      }
+    }
+
+    /* Sans flou : verre opaque. */
+    @media (prefers-reduced-transparency: reduce) and (min-width: 64rem) {
+      .window {
+        backdrop-filter: none;
+        background-color: var(--glass-opaque);
+      }
+
+      .window__body {
+        background-color: var(--surface-content-opaque);
+      }
+    }
+
+    @media (min-width: 64rem) {
+      :global(:root:is([data-quality='lite'], [data-transparency='reduce'])) .window {
+        backdrop-filter: none;
+        background-color: var(--glass-opaque);
+      }
+
+      :global(:root:is([data-quality='lite'], [data-transparency='reduce'])) .window__body {
+        background-color: var(--surface-content-opaque);
+      }
+    }
+  }
+</style>

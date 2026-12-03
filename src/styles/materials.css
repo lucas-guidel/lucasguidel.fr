@@ -1,0 +1,55 @@
+/*
+  Matériaux de verre, partagés par la barre de menus, le dock, les widgets et les fenêtres.
+  `.glass` : verre teinté (porte du texte). `.glass--clear` : verre clair (pastilles, boutons).
+  Le bord spéculaire occupe `::before` : un composant en verre ne s'en sert pas pour autre chose.
+*/
+.glass {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--glass-tint);
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-inner), var(--glass-shadow);
+}
+
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--glass-rim);
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.glass--clear {
+  background-color: var(--glass-tint-clear);
+  box-shadow: var(--glass-inner);
+}
+
+/* Sans flou possible ou souhaité : verre opaque, mêmes reflets. */
+@supports not (backdrop-filter: blur(1px)) {
+  .glass {
+    background-color: var(--glass-opaque);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    backdrop-filter: none;
+    background-color: var(--glass-opaque);
+  }
+}
+
+:root:is([data-quality='lite'], [data-transparency='reduce']) .glass {
+  backdrop-filter: none;
+  background-color: var(--glass-opaque);
+}

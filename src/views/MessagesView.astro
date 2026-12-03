@@ -1,0 +1,291 @@
+---
+/**
+ * Appli Messages : une conversation avec Lucas. Le visiteur choisit une question parmi les
+ * suggestions, la réponse arrive en bulle après « Lucas écrit… » (`scripts/messages.ts`). Sans JS,
+ * toute la conversation est affichée. Contenu dans `src/content/messages/` (voir LISEZMOI). En bas,
+ * un lien pour écrire un vrai message (appli Contact).
+ */
+import ProfilePhoto from '@/components/ProfilePhoto.astro';
+import PageTitle from '@/components/PageTitle.astro';
+import Window from '@/components/Window.astro';
+import { getConversation } from '@/data/messages';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getTranslator, localizePath, toLocale } from '@/i18n/utils';
+
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const title = t('page.messages.title');
+const { greeting, questions, template } = await getConversation(locale);
+---
+
+<BaseLayout
+  route="messages"
+  title={`${title} | Lucas Guidel`}
+  description={t('messages.description')}
+>
+  <Window title={title} app="messages">
+    <div class="chat" data-chat>
+      <header class="chat__head">
+        <span class="chat__avatar" aria-hidden="true">
+          <ProfilePhoto size="3.5rem" />
+        </span>
+        <PageTitle size="compact">{t('messages.contact')}</PageTitle>
+        {template && <p class="chat__template">{t('about.template')}</p>}
+      </header>
+
+      <div role="log" aria-label={title}>
+        <ol class="chat__log" data-chat-log>
+          <li class="bubble" data-from="lucas">
+            {greeting}
+          </li>
+          {questions.map(({ question, answer }, index) => (
+            <>
+              <li class="bubble" data-from="visitor" data-chat-question={index}>
+                <span class="sr-only">{t('messages.you')} : </span>
+                {question}
+              </li>
+              <li class="bubble" data-from="lucas" data-chat-answer={index}>
+                {answer}
+              </li>
+            </>
+          ))}
+        </ol>
+      </div>
+
+      <p class="chat__typing" data-chat-typing hidden>
+        <span class="chat__dots" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+        <span class="sr-only">{t('messages.typing')}</span>
+      </p>
+
+      <div
+        class="chat__suggestions"
+        role="group"
+        aria-label={t('messages.suggestions')}
+        data-chat-suggestions
+        hidden
+      >
+        {questions.map(({ question }, index) => (
+          <button class="chat__ask" type="button" data-chat-ask={index}>
+            {question}
+          </button>
+        ))}
+      </div>
+
+      <p class="chat__more" data-chat-more>
+        {t('messages.more')} <a href={localizePath('contact', locale)}>{t('messages.write')}</a>
+      </p>
+    </div>
+  </Window>
+</BaseLayout>
+
+<script>
+  import '@/scripts/messages';
+</script>
+
+<style>
+  .chat {
+    display: grid;
+    align-content: start;
+    gap: var(--space-m);
+    max-inline-size: 40rem;
+    margin-inline: auto;
+    padding: var(--space-l) var(--gutter) var(--space-2xl);
+  }
+
+  .chat__head {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+    padding-block-end: var(--space-s);
+    border-block-end: 1px solid var(--line);
+    text-align: center;
+  }
+
+  .chat__avatar {
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    inline-size: 3.5rem;
+    aspect-ratio: 1;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(160deg, var(--matter-300), var(--matter-500));
+    color: var(--color-white);
+    font-weight: var(--weight-semibold);
+  }
+
+  .chat__template {
+    color: var(--accent);
+    font-size: var(--text-xs);
+  }
+
+  .chat__log {
+    display: grid;
+    padding: 0;
+    list-style: none;
+    gap: var(--space-2xs);
+  }
+
+  .bubble {
+    max-inline-size: 80%;
+    padding: var(--space-2xs) var(--space-s);
+    border-radius: 1.25rem;
+    line-height: var(--leading-ui);
+  }
+
+  .bubble[hidden] {
+    display: none;
+  }
+
+  .bubble[data-from='lucas'] {
+    justify-self: start;
+    border-end-start-radius: var(--space-3xs);
+    background-color: var(--bubble-theirs);
+    color: var(--text-strong);
+  }
+
+  .bubble[data-from='visitor'] {
+    justify-self: end;
+    border-end-end-radius: var(--space-3xs);
+    background-color: var(--bubble-mine);
+    color: var(--bubble-mine-text);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .bubble[data-arrived] {
+      animation: bubble-in var(--dur-spring) var(--ease-spring);
+      transform-origin: var(--_origin, left bottom);
+    }
+
+    .bubble[data-from='visitor'][data-arrived] {
+      --_origin: right bottom;
+    }
+
+    .chat__dots span {
+      animation: typing var(--dur-typing-dot) var(--ease-in-out) infinite;
+    }
+
+    .chat__dots span:nth-child(2) {
+      animation-delay: calc(var(--dur-typing-dot) / 8);
+    }
+
+    .chat__dots span:nth-child(3) {
+      animation-delay: calc(var(--dur-typing-dot) / 4);
+    }
+  }
+
+  @keyframes bubble-in {
+    from {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+  }
+
+  @keyframes typing {
+    0%,
+    60%,
+    100% {
+      opacity: 0.35;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+
+  .chat__typing {
+    justify-self: start;
+  }
+
+  .chat__typing[hidden],
+  .chat__suggestions[hidden] {
+    display: none;
+  }
+
+  .chat__dots {
+    display: inline-flex;
+    gap: 4px;
+    padding: var(--space-xs) var(--space-s);
+    border-radius: 1.25rem;
+    background-color: var(--bubble-theirs);
+  }
+
+  .chat__dots span {
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: var(--radius-pill);
+    background-color: var(--text-muted);
+  }
+
+  /* Suggestions : comme les réponses rapides d'une messagerie, alignées à droite. */
+  .chat__suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2xs);
+  }
+
+  /* Réponses rapides : boutons en verre, en relief comme le reste du bureau. */
+  .chat__ask {
+    min-block-size: var(--target-min);
+    padding: var(--space-3xs) var(--space-s);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--button-glass);
+    box-shadow: var(--button-glass-shadow);
+    color: var(--text-strong);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    transition: scale var(--dur-base) var(--ease-spring-soft);
+  }
+
+  .chat__ask:hover {
+    background: var(--button-glass-hover);
+  }
+
+  .chat__ask:active {
+    scale: 0.97;
+  }
+
+  .chat__more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs) var(--space-s);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* « Écrivez-moi » : un bouton en verre, comme les autres. */
+  .chat__more a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.25rem;
+    padding-inline: var(--space-s);
+    border-radius: var(--radius-pill);
+    background: var(--button-glass);
+    box-shadow: var(--button-glass-shadow);
+    color: var(--text-strong);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+    transition: scale var(--dur-base) var(--ease-spring-soft);
+  }
+
+  .chat__more a:hover {
+    background: var(--button-glass-hover);
+  }
+
+  .chat__more a:active {
+    scale: 0.96;
+  }
+
+  @media (min-width: 64rem) {
+    .chat__ask {
+      min-block-size: 2rem;
+    }
+  }
+</style>

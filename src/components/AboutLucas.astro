@@ -1,0 +1,235 @@
+---
+/**
+ * « À propos de Lucas », ouvert depuis le menu LG (et Spotlight), façon « À propos de ce Mac » :
+ * monogramme, nom, formation, une fiche courte, et un bouton vers la fiche complète. Un
+ * `<dialog>` modal : focus piégé, Échap ferme, le focus revient au déclencheur.
+ */
+import ProfilePhoto from '@/components/ProfilePhoto.astro';
+import X from '@lucide/astro/icons/x';
+import { PROFILE } from '@/data/profile';
+import { getTranslator, localizePath, toLocale } from '@/i18n/utils';
+
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const rows = [
+  ['aboutLucas.profile', 'aboutLucas.profileValue'],
+  ['aboutLucas.city', 'aboutLucas.cityValue'],
+  ['aboutLucas.version', 'aboutLucas.versionValue'],
+  ['aboutLucas.built', 'aboutLucas.builtValue'],
+] as const;
+---
+
+<dialog class="about-lucas glass" aria-labelledby="about-lucas-name" data-about>
+  <form class="about-lucas__bar" method="dialog">
+    <button class="about-lucas__close" aria-label={t('window.close')}>
+      <X aria-hidden="true" />
+    </button>
+  </form>
+  <span class="about-lucas__avatar" aria-hidden="true">
+    <ProfilePhoto size="5.5rem" />
+  </span>
+  <h2 class="about-lucas__name" id="about-lucas-name">
+    {PROFILE.name}
+  </h2>
+  <p class="about-lucas__headline">{t('about.headline')}</p>
+  <dl class="about-lucas__facts">
+    {rows.map(([label, value]) => (
+      <div class="about-lucas__fact">
+        <dt>{t(label)}</dt>
+        <dd>{t(value)}</dd>
+      </div>
+    ))}
+  </dl>
+  <a class="about-lucas__more" href={localizePath('about', locale)} data-about-more>
+    {t('aboutLucas.more')}
+  </a>
+  <p class="about-lucas__legal">
+    © {new Date().getFullYear()} {PROFILE.name}
+  </p>
+  <ul class="about-lucas__links" role="list">
+    <li>
+      <a href={localizePath('legal', locale)} data-about-more>
+        {t('nav.legal')}
+      </a>
+    </li>
+    <li>
+      <a href={localizePath('privacy', locale)} data-about-more>
+        {t('nav.privacy')}
+      </a>
+    </li>
+  </ul>
+</dialog>
+
+<style>
+  @layer components {
+    .about-lucas {
+      position: fixed;
+      inset: 0;
+      inline-size: min(calc(100% - 2 * var(--space-m)), 20rem);
+      max-block-size: calc(100dvh - 2 * var(--space-m));
+      margin: auto;
+      padding: var(--space-l) var(--space-m) var(--space-m);
+      border: 0;
+      border-radius: var(--radius-window);
+      color: var(--text-body);
+      text-align: center;
+      overflow: auto;
+    }
+
+    .about-lucas[open] {
+      display: grid;
+      justify-items: center;
+      gap: var(--space-2xs);
+    }
+
+    .about-lucas::backdrop {
+      background-color: rgb(0 0 0 / 0.2);
+    }
+
+    .about-lucas__bar {
+      position: absolute;
+      inset: var(--space-s) auto auto var(--space-s);
+    }
+
+    /* Pastille rouge de 12 px, zone cliquable de 24 px. */
+    .about-lucas__close {
+      position: relative;
+      display: grid;
+      place-items: center;
+      inline-size: 0.75rem;
+      block-size: 0.75rem;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-pill);
+      background-color: var(--light-close);
+      color: transparent;
+      box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.25);
+    }
+
+    .about-lucas__close::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+
+    .about-lucas__close :global(svg) {
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      stroke-width: 3;
+    }
+
+    .about-lucas__close:hover,
+    .about-lucas__close:focus-visible {
+      color: rgb(0 0 0 / 0.6);
+    }
+
+    .about-lucas__avatar {
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      inline-size: 5.5rem;
+      aspect-ratio: 1;
+      margin-block-end: var(--space-2xs);
+      border-radius: var(--radius-pill);
+      background: linear-gradient(160deg, var(--color-graphite-300), var(--color-graphite-700));
+      color: var(--color-white);
+      font-size: var(--text-xl);
+      font-weight: var(--weight-semibold);
+      letter-spacing: -0.03em;
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.35),
+        0 10px 24px -12px rgb(0 0 0 / 0.6);
+    }
+
+    .about-lucas__name {
+      font-family: var(--font-display);
+      font-size: var(--text-xl);
+    }
+
+    .about-lucas__headline {
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+      line-height: var(--leading-ui);
+    }
+
+    .about-lucas__facts {
+      display: grid;
+      gap: var(--space-3xs);
+      inline-size: 100%;
+      margin-block: var(--space-s);
+      font-size: var(--text-xs);
+      line-height: var(--leading-ui);
+    }
+
+    .about-lucas__fact {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: var(--space-2xs);
+      text-align: start;
+    }
+
+    .about-lucas__fact dt {
+      color: var(--text-strong);
+      font-weight: var(--weight-semibold);
+      text-align: end;
+    }
+
+    .about-lucas__fact dd {
+      margin: 0;
+    }
+
+    .about-lucas__more {
+      display: inline-grid;
+      place-items: center;
+      min-block-size: var(--target-pointer);
+      padding: var(--space-3xs) var(--space-s);
+      border-radius: var(--radius-pill);
+      background: var(--button-glass);
+      box-shadow: var(--button-glass-shadow);
+      color: var(--text-strong);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      text-decoration: none;
+    }
+
+    .about-lucas__more:hover {
+      background: var(--button-glass-hover);
+    }
+
+    .about-lucas__legal {
+      margin-block-start: var(--space-xs);
+      color: var(--text-muted);
+      font-size: var(--text-2xs);
+    }
+
+    .about-lucas__links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-3xs) var(--space-s);
+      font-size: var(--text-2xs);
+    }
+
+    .about-lucas__links a {
+      color: var(--text-muted);
+      text-decoration-color: var(--underline);
+    }
+
+    .about-lucas__links a:hover {
+      color: var(--text-strong);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .about-lucas[open] {
+        animation: about-in var(--dur-spring) var(--ease-spring);
+      }
+    }
+
+    @keyframes about-in {
+      from {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+    }
+  }
+</style>

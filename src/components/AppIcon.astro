@@ -1,0 +1,308 @@
+---
+/**
+ * Icône d'appli du dock, de l'écran d'accueil, de Spotlight et des notifications. Dessinée pour
+ * le site : ni icônes, ni logo, ni police d'Apple. Décorative : le lien qui la contient porte le
+ * libellé.
+ *
+ * Deux jeux (Réglages > Icônes, `data-icons` sur `<html>`) :
+ * - « Assorties » (par défaut, et sans JS ; valeur `leaf`) : la même tuile pour toutes les applis,
+ *   dans la couleur d'accent adoucie (échelle `--matter-*`, chlorophylle par défaut), pictogramme
+ *   blanc au trait fin, sans lueur. Ce qui distingue les applis, c'est le dessin, pas la couleur ;
+ * - « Classique » : une couleur par appli (Notes jaune, Messages vert, LinkedIn bleu…).
+ */
+import CircleUserRound from '@lucide/astro/icons/circle-user-round';
+import FileText from '@lucide/astro/icons/file-text';
+import Folder from '@lucide/astro/icons/folder';
+import Mail from '@lucide/astro/icons/mail';
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import NotebookPen from '@lucide/astro/icons/notebook-pen';
+import Settings from '@lucide/astro/icons/settings';
+import Sprout from '@lucide/astro/icons/sprout';
+import Trash from '@lucide/astro/icons/trash';
+import UserRound from '@lucide/astro/icons/user-round';
+import BrandIcon from '@/components/BrandIcon.astro';
+import type { AppId } from '@/data/apps';
+
+interface Props {
+  app: AppId;
+}
+
+const { app } = Astro.props;
+const GLYPHS = {
+  projects: Folder,
+  contact: Mail,
+  settings: Settings,
+  vine: Sprout,
+  cv: FileText,
+} as const;
+---
+
+<span class="app-icon" data-app={app} aria-hidden="true">
+  {app === 'about' ? (
+    <>
+      <CircleUserRound class="app-icon__leaf-only" />
+      {/* Classique : avatar coloré (silhouette blanche sur un rond en dégradé). */}
+      <span class="app-icon__avatar app-icon__classic-only">
+        <UserRound />
+      </span>
+    </>
+  ) : app === 'notes' ? (
+    <>
+      <NotebookPen class="app-icon__leaf-only" />
+      {/* Classique : feuille blanche, bandeau jaune, lignes. */}
+      <span class="app-icon__note app-icon__classic-only" />
+    </>
+  ) : app === 'trash' ? (
+    <>
+      {/* Pleine : deux feuilles froissées dépassent (`data-trash-state` sur `<html>`). */}
+      <span class="app-icon__papers" />
+      <Trash />
+    </>
+  ) : app === 'messages' ? (
+    <MessageCircle class="app-icon__bubble" />
+  ) : app === 'linkedin' || app === 'github' ? (
+    <BrandIcon name={app} />
+  ) : (
+    (() => {
+      const Glyph = GLYPHS[app];
+      return <Glyph />;
+    })()
+  )}
+</span>
+
+<style>
+  @layer components {
+    /* ---------- Assorties à l'accent (par défaut) ---------- */
+    .app-icon {
+      --_size: var(--app-icon-size, var(--dock-icon));
+      position: relative;
+      display: grid;
+      place-items: center;
+      inline-size: var(--_size);
+      block-size: var(--_size);
+      border-radius: var(--radius-icon);
+      /* Couleur d'accent adoucie (mêlée de graphite), plus claire en haut : du relief sans saturer.
+         Pictogramme blanc, comme une vraie icône d'appli. */
+      background: linear-gradient(
+        160deg,
+        color-mix(in oklab, var(--matter-500) 62%, var(--color-graphite-500)) 0%,
+        color-mix(in oklab, var(--matter-700) 70%, var(--color-graphite-800)) 60%,
+        color-mix(in oklab, var(--matter-800) 65%, var(--color-graphite-950)) 100%
+      );
+      color: var(--color-white);
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.35),
+        inset 0 -2px 3px rgb(0 0 0 / 0.2),
+        0 8px 18px -8px rgb(0 0 0 / 0.65),
+        0 2px 4px rgb(0 0 0 / 0.25);
+      overflow: hidden;
+    }
+
+    /* Reflet discret : une lumière qui tombe du coin supérieur gauche. */
+    .app-icon::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        120% 70% at 25% 0%,
+        rgb(255 255 255 / 0.3) 0%,
+        rgb(255 255 255 / 0.06) 45%,
+        transparent 60%
+      );
+      pointer-events: none;
+    }
+
+    /* Trait fin, comme les déliés de Fraunces. */
+    .app-icon :global(svg) {
+      position: relative;
+      z-index: 1;
+      inline-size: 50%;
+      block-size: 50%;
+      stroke-width: 1.6;
+      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
+    }
+
+    .app-icon__classic-only {
+      display: none;
+    }
+
+    /* ---------- Classique (Réglages > Icônes) ---------- */
+    :global(:root[data-icons='classic']) .app-icon {
+      background: var(--_fill);
+      color: var(--_ink, var(--color-white));
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.45),
+        inset 0 -2px 3px rgb(0 0 0 / 0.18),
+        0 6px 14px -6px rgb(0 0 0 / 0.6);
+    }
+
+    :global(:root[data-icons='classic']) .app-icon::after {
+      background: radial-gradient(
+        120% 70% at 25% 0%,
+        rgb(255 255 255 / 0.42) 0%,
+        rgb(255 255 255 / 0.08) 45%,
+        transparent 60%
+      );
+    }
+
+    :global(:root[data-icons='classic']) .app-icon :global(svg) {
+      inline-size: 52%;
+      block-size: 52%;
+      stroke-width: 1.75;
+      filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25));
+    }
+
+    :global(:root[data-icons='classic']) .app-icon__classic-only {
+      display: grid;
+    }
+
+    :global(:root[data-icons='classic']) .app-icon :global(.app-icon__leaf-only) {
+      display: none;
+    }
+
+    :global(:root[data-icons='classic']) .app-icon :global(.app-icon__bubble) {
+      inline-size: 58%;
+      block-size: 58%;
+      fill: currentColor;
+    }
+
+    .app-icon[data-app='projects'] {
+      --_fill: linear-gradient(
+        160deg,
+        var(--color-sky-200) 0%,
+        var(--color-sky-400) 45%,
+        var(--color-blue-600) 100%
+      );
+    }
+
+    .app-icon[data-app='about'] {
+      --_fill: linear-gradient(
+        160deg,
+        var(--color-white) 0%,
+        var(--color-graphite-200) 55%,
+        var(--color-graphite-300) 100%
+      );
+      --_ink: var(--color-graphite-800);
+    }
+
+    .app-icon__avatar {
+      position: relative;
+      z-index: 1;
+      place-items: center;
+      inline-size: 62%;
+      aspect-ratio: 1;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(160deg, var(--color-sky-300), var(--color-lavender-400));
+      color: var(--color-white);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+    }
+
+    .app-icon__avatar :global(svg) {
+      inline-size: 66%;
+      block-size: 66%;
+      stroke-width: 2;
+    }
+
+    .app-icon[data-app='notes'] {
+      --_fill: linear-gradient(160deg, var(--color-white) 0%, var(--color-graphite-100) 100%);
+    }
+
+    .app-icon__note {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(var(--color-yellow-300), var(--color-yellow-400)) top / 100% 26% no-repeat,
+        repeating-linear-gradient(
+            transparent 0 calc(var(--_size) * 0.1),
+            var(--color-graphite-200) calc(var(--_size) * 0.1) calc(var(--_size) * 0.1 + 1px)
+          )
+          center 38% / 72% 52% no-repeat;
+    }
+
+    .app-icon[data-app='messages'] {
+      --_fill: linear-gradient(160deg, var(--color-green-300) 0%, var(--color-green-600) 100%);
+    }
+
+    .app-icon[data-app='contact'] {
+      --_fill: linear-gradient(
+        160deg,
+        var(--color-sky-400) 0%,
+        var(--color-blue-600) 50%,
+        var(--color-blue-800) 100%
+      );
+    }
+
+    .app-icon[data-app='settings'] {
+      --_fill: linear-gradient(
+        160deg,
+        var(--color-graphite-300) 0%,
+        var(--color-graphite-500) 55%,
+        var(--color-graphite-700) 100%
+      );
+    }
+
+    .app-icon[data-app='vine'] {
+      --_fill: linear-gradient(
+        160deg,
+        var(--color-mint-300) 0%,
+        var(--color-leaf-600) 55%,
+        var(--color-leaf-800) 100%
+      );
+    }
+
+    .app-icon[data-app='trash'] {
+      --_fill: linear-gradient(
+        160deg,
+        var(--color-white) 0%,
+        var(--color-graphite-200) 60%,
+        var(--color-graphite-300) 100%
+      );
+      --_ink: var(--color-graphite-700);
+    }
+
+    /* Deux feuilles froissées au-dessus du bord de la corbeille, quand elle est pleine. */
+    .app-icon__papers {
+      position: absolute;
+      z-index: 1;
+      inset: 18% auto auto 36%;
+      inline-size: 30%;
+      block-size: 18%;
+      background:
+        radial-gradient(circle at 30% 60%, currentColor 0 34%, transparent 36%),
+        radial-gradient(circle at 72% 45%, currentColor 0 30%, transparent 32%);
+      opacity: 0.85;
+    }
+
+    :global(:root[data-trash-state='empty']) .app-icon__papers {
+      display: none;
+    }
+
+    .app-icon[data-app='cv'] {
+      --_fill: linear-gradient(160deg, var(--color-white) 0%, var(--color-sky-200) 100%);
+      --_ink: var(--color-blue-800);
+    }
+
+    /* Le bleu LinkedIn, logo blanc. */
+    .app-icon[data-app='linkedin'] {
+      --_fill: linear-gradient(160deg, var(--color-linkedin) 30%, var(--color-linkedin-dark) 100%);
+    }
+
+    .app-icon[data-app='github'] {
+      --_fill: linear-gradient(
+        160deg,
+        var(--color-graphite-700) 0%,
+        var(--color-graphite-950) 60%,
+        var(--color-black) 100%
+      );
+    }
+
+    /* Coins continus là où le navigateur sait les dessiner. */
+    @supports (corner-shape: squircle) {
+      .app-icon {
+        border-radius: 34%;
+        corner-shape: squircle;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,352 @@
+---
+/**
+ * Étude de cas, affichée dans la fenêtre Projets : retour à la liste et projet précédent /
+ * suivant dans la barre d'outils, couverture, titre, fiche « Informations », corps en Markdown.
+ */
+import { getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import ChevronLeft from '@lucide/astro/icons/chevron-left';
+import ChevronRight from '@lucide/astro/icons/chevron-right';
+import PageTitle from '@/components/PageTitle.astro';
+import ProjectCover from '@/components/ProjectCover.astro';
+import ToolbarButton from '@/components/ToolbarButton.astro';
+import Window from '@/components/Window.astro';
+import { getProjects, projectPath, projectPaths, projectSlug, type Project } from '@/data/projects';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatMonth, getTranslator, localizePath, toLocale } from '@/i18n/utils';
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+const { title, summary, role, start, end, tools, links, cover, coverAlt, template } = project.data;
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const paths = await projectPaths(projectSlug(project));
+const { Content } = await render(project);
+// Image de partage : la couverture recadrée en 1200 x 630, en JPEG (format lu par tous les réseaux).
+const shareImage = cover
+  ? await getImage({ src: cover, width: 1200, height: 630, fit: 'cover', format: 'jpg' })
+  : undefined;
+
+// Précédent / suivant : l'ordre des projets est une vraie séquence (champ `order`).
+const siblings = await getProjects(locale);
+const position = siblings.findIndex((entry) => entry.id === project.id);
+const previous = siblings[position - 1];
+const next = siblings[position + 1];
+const pathOf = (entry: Project): string => projectPath(projectSlug(entry), locale);
+---
+
+<BaseLayout
+  route="projects"
+  paths={paths}
+  title={`${title} | Lucas Guidel`}
+  description={summary}
+  ogImage={shareImage?.src}
+>
+  <Window title={title} app="projects">
+    <Fragment slot="toolbar">
+      <ToolbarButton
+        href={localizePath('projects', locale)}
+        label={t('page.projects.title')}
+        showLabel
+      >
+        <ChevronLeft aria-hidden="true" />
+      </ToolbarButton>
+      <nav class="case-pager" aria-label={t('case.pager')}>
+        {previous ? (
+          <ToolbarButton
+            href={pathOf(previous)}
+            rel="prev"
+            label={`${t('case.previous')} : ${previous.data.title}`}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </ToolbarButton>
+        ) : (
+          <ToolbarButton label={t('case.previous')} disabled>
+            <ChevronLeft aria-hidden="true" />
+          </ToolbarButton>
+        )}
+        {next ? (
+          <ToolbarButton
+            href={pathOf(next)}
+            rel="next"
+            label={`${t('case.next')} : ${next.data.title}`}
+          >
+            <ChevronRight aria-hidden="true" />
+          </ToolbarButton>
+        ) : (
+          <ToolbarButton label={t('case.next')} disabled>
+            <ChevronRight aria-hidden="true" />
+          </ToolbarButton>
+        )}
+      </nav>
+    </Fragment>
+
+    <article class="case">
+      <div class="case__intro">
+        {cover && (
+          <div class="case__cover">
+            <ProjectCover
+              cover={cover}
+              alt={coverAlt}
+              loading="eager"
+              sizes="(min-width: 64rem) 48rem, 100vw"
+              natural
+            />
+          </div>
+        )}
+
+        <header class="case__head">
+          {template && <p class="case__note">{t('project.template')}</p>}
+          <PageTitle>{title}</PageTitle>
+          <p class="case__summary">{summary}</p>
+        </header>
+      </div>
+
+      <section class="case__info" aria-labelledby="case-info">
+        <h2 class="case__info-title" id="case-info">
+          {t('case.details')}
+        </h2>
+        <dl>
+          <div>
+            <dt>{t('case.role')}</dt>
+            <dd>{role}</dd>
+          </div>
+          <div>
+            <dt>{t('case.period')}</dt>
+            <dd>
+              <time datetime={start}>{formatMonth(start, locale)}</time>
+              {/* Projet tenu sur un seul mois : ce mois seulement. */}
+              {end !== start && ` ${t('date.to')} `}
+              {end === start ? null : end ? (
+                <time datetime={end}>{formatMonth(end, locale)}</time>
+              ) : (
+                t('date.present')
+              )}
+            </dd>
+          </div>
+          {tools.length > 0 && (
+            <div>
+              <dt>{t('project.tools')}</dt>
+              <dd>
+                <ul class="case__tags" role="list">
+                  {tools.map((tool) => (
+                    <li>{tool}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+          {links.length > 0 && (
+            <div>
+              <dt>{t('case.links')}</dt>
+              <dd>
+                <ul class="case__links" role="list">
+                  {links.map(({ label, url }) => (
+                    <li>
+                      <a href={url} target="_blank" rel="noopener noreferrer">
+                        {label}
+                        <span class="sr-only"> {t('app.newTab')}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </section>
+
+      <div class="case__body">
+        <Content />
+      </div>
+    </article>
+  </Window>
+</BaseLayout>
+
+<style>
+  .case-pager {
+    display: flex;
+    gap: 2px;
+    margin-inline-start: auto;
+  }
+
+  .case {
+    display: grid;
+    gap: var(--space-l);
+    max-inline-size: 56rem;
+    margin-inline: auto;
+    padding: var(--space-l) var(--gutter) var(--space-2xl);
+  }
+
+  .case__intro {
+    display: grid;
+    gap: var(--space-l);
+  }
+
+  .case__cover {
+    overflow: hidden;
+    border-radius: var(--radius-widget);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .case__head {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .case__note {
+    color: var(--accent);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+  }
+
+  .case__summary {
+    max-inline-size: var(--measure);
+    color: var(--text-body);
+    font-size: var(--text-lg);
+    line-height: var(--leading-heading);
+  }
+
+  /* ---------- Informations : le panneau « Lire les informations » d'un fichier ---------- */
+  .case__info {
+    display: grid;
+    gap: var(--space-s);
+    padding: var(--space-m);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .case__info-title {
+    color: var(--text-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+  }
+
+  .case__info dl {
+    display: grid;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+  }
+
+  .case__info dl > div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: var(--space-s);
+  }
+
+  .case__info dt {
+    color: var(--text-muted);
+    text-align: end;
+  }
+
+  .case__info dd {
+    color: var(--text-strong);
+  }
+
+  .case__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3xs);
+  }
+
+  .case__tags li {
+    padding: 0 var(--space-2xs);
+    border-radius: var(--radius-pill);
+    background-color: var(--glass-tint-clear);
+    font-size: var(--text-xs);
+    line-height: 1.6;
+  }
+
+  .case__links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-pointer);
+    color: var(--accent);
+  }
+
+  /* ---------- Corps : étude de cas en Markdown ---------- */
+  .case__body {
+    max-inline-size: var(--measure);
+    line-height: var(--leading-body);
+  }
+
+  .case__body > :global(* + *) {
+    margin-block-start: var(--space-s);
+  }
+
+  .case__body :global(h2) {
+    color: var(--text-strong);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-heading);
+  }
+
+  .case__body > :global(* + h2) {
+    margin-block-start: var(--space-xl);
+  }
+
+  .case__body :global(:is(ul, ol)) {
+    padding-inline-start: var(--space-m);
+  }
+
+  .case__body :global(img) {
+    inline-size: 100%;
+    block-size: auto;
+    margin-block: var(--space-m);
+    border-radius: var(--radius-control);
+  }
+
+  .case__body :global(audio) {
+    display: block;
+    inline-size: 100%;
+    margin-block: var(--space-m);
+  }
+
+  .case__body :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    color: var(--accent-hover);
+  }
+
+  .case__body :global(a) {
+    color: var(--accent);
+  }
+
+  /* Fenêtre large : les informations à droite du texte, toujours visibles. */
+  @container window (min-width: 46rem) {
+    .case {
+      grid-template-columns: minmax(0, 1fr) 15rem;
+      column-gap: var(--space-xl);
+    }
+
+    .case__intro {
+      grid-column: 1 / -1;
+    }
+
+    .case__info {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: start;
+      position: sticky;
+      inset-block-start: var(--space-m);
+    }
+
+    .case__info dl > div {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+
+    .case__info dt {
+      text-align: start;
+    }
+
+    .case__body {
+      grid-column: 1;
+      grid-row: 2;
+    }
+  }
+</style>

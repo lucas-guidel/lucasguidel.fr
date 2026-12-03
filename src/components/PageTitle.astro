@@ -1,0 +1,37 @@
+---
+interface Props {
+  id?: string;
+  /** `compact` : titre d'une appli dense (Projets), plus petit. */
+  size?: 'page' | 'compact';
+}
+
+const { id, size = 'page' } = Astro.props;
+---
+
+<!-- `h1` de la fenêtre. Cible du focus quand la fenêtre change de page (tabindex -1). -->
+<h1 class="page-title" id={id} data-size={size} data-page-title tabindex="-1">
+  <slot />
+</h1>
+
+<style>
+  @layer components {
+    .page-title {
+      color: var(--text-strong);
+      font-family: var(--font-display);
+      font-size: var(--text-2xl);
+      font-weight: var(--weight-semibold);
+      line-height: var(--leading-heading);
+      letter-spacing: var(--tracking-display);
+      text-wrap: balance;
+    }
+
+    .page-title[data-size='compact'] {
+      font-size: var(--text-xl);
+      letter-spacing: var(--tracking-heading);
+    }
+
+    .page-title:focus {
+      outline: none;
+    }
+  }
+</style>

@@ -1,0 +1,444 @@
+---
+/**
+ * Bureau (>= 1024 px) / écran d'accueil (mobile) : les widgets, et sur mobile les profils
+ * externes en icônes. Présent sur toutes les pages : sur ordinateur, les fenêtres s'ouvrent
+ * par-dessus ; sur mobile, une appli ouverte le recouvre entièrement.
+ */
+import { Picture } from 'astro:assets';
+import AppBadge from '@/components/AppBadge.astro';
+import AppIcon from '@/components/AppIcon.astro';
+import CopyEmail from '@/components/CopyEmail.astro';
+import CreationsWidget from '@/components/CreationsWidget.astro';
+import DesktopFiles from '@/components/DesktopFiles.astro';
+import Search from '@lucide/astro/icons/search';
+import { desktopApps, externalApps, siteApps } from '@/data/apps';
+import { getProjects, projectPath, projectSlug } from '@/data/projects';
+import { getTranslator, localizePath, toLocale } from '@/i18n/utils';
+
+interface Props {
+  /** Page d'accueil : le nom porte le `h1`. */
+  isHome?: boolean;
+}
+
+const { isHome = false } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const [featured] = await getProjects(locale, { featuredOnly: true });
+const links = externalApps();
+/** Applis hors du dock sur mobile (Notes, Messages, Réglages, Liane, Corbeille) : icônes de
+ * l'écran d'accueil. */
+const homeApps = [...siteApps(locale).filter((app) => !app.mobileDock), ...desktopApps(locale)];
+
+const Name = isHome ? 'h1' : 'p';
+---
+
+<section class="home-screen" aria-label={t('desktop.label')} data-scope>
+  <DesktopFiles />
+  <div class="widgets" data-desktop-widgets>
+    <section class="widget widget--medium widget--profile glass" aria-labelledby="widget-name">
+      <Name class="widget-profile__name" id="widget-name">
+        {t('home.title')}
+      </Name>
+      <p class="widget-profile__lead">{t('home.lead')}</p>
+      <CopyEmail />
+    </section>
+
+    <section class="widget widget--small widget--clock glass" aria-label={t('widget.clock.label')}>
+      <p class="widget-clock__city">{t('widget.clock.city')}</p>
+      <time
+        class="widget-clock__time"
+        data-clock="time"
+        data-clock-zone="Europe/Paris"
+        hidden
+      ></time>
+      <time
+        class="widget-clock__date"
+        data-clock="date"
+        data-clock-zone="Europe/Paris"
+        hidden
+      ></time>
+    </section>
+
+    {featured && (
+      <a
+        class="widget widget--small widget--featured glass"
+        href={projectPath(projectSlug(featured), locale)}
+      >
+        <span class="widget-featured__art" aria-hidden="true">
+          {featured.data.cover && (
+            <Picture
+              src={featured.data.cover}
+              formats={['avif', 'webp']}
+              widths={[320, 640]}
+              sizes="10rem"
+              alt=""
+              loading="eager"
+            />
+          )}
+        </span>
+        <span class="widget-featured__text">
+          <span class="widget-featured__label">{t('widget.featured')}</span>
+          <span class="widget-featured__title">{featured.data.title}</span>
+          {featured.data.template && (
+            <span class="widget-featured__template">{t('project.template')}</span>
+          )}
+        </span>
+      </a>
+    )}
+
+    <CreationsWidget />
+  </div>
+
+  <ul class="home-icons" role="list">
+    {homeApps.map((app) => (
+      <li>
+        <a class="home-icons__app" href={app.href} data-dock-app={app.id}>
+          <AppIcon app={app.id} />
+          {app.id === 'messages' && <AppBadge app="messages" />}
+          <span class="home-icons__label">{t(app.label)}</span>
+        </a>
+      </li>
+    ))}
+    {links.map((app) => (
+      <li>
+        <a class="home-icons__app" href={app.href} target="_blank" rel="noopener noreferrer">
+          <AppIcon app={app.id} />
+          <span class="home-icons__label">
+            {t(app.label)}
+            <span class="sr-only"> {t('app.newTab')}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <!-- Mobile : pas de menu LG, les pages légales sont en bas de l'écran d'accueil. -->
+  <p class="home-legal">
+    <span>© {new Date().getFullYear()} Lucas Guidel</span>
+    <a href={localizePath('legal', locale)}>{t('nav.legal')}</a>
+    <a href={localizePath('privacy', locale)}>{t('nav.privacy')}</a>
+  </p>
+
+  <!-- Recherche (Spotlight), comme le bouton au-dessus du dock de l'iPhone : affichée par le JS. -->
+  <button class="home-search glass" type="button" data-spotlight-open hidden>
+    <Search aria-hidden="true" />
+    {t('spotlight.open')}
+  </button>
+</section>
+
+<style>
+  @layer components {
+    /* Au-dessus du fond d'écran (fixe, z-index 0) : sinon ce qui n'est pas positionné passe dessous. */
+    .home-screen {
+      position: relative;
+      z-index: var(--z-desktop);
+      display: grid;
+      align-content: start;
+      gap: var(--space-l);
+      min-block-size: 100dvh;
+      padding: calc(var(--statusbar-height) + env(safe-area-inset-top) + var(--space-s))
+        var(--space-s) calc(var(--dock-height) + var(--space-l) * 2 + env(safe-area-inset-bottom));
+    }
+
+    .widgets {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--widget-gap);
+    }
+
+    .widget {
+      display: grid;
+      padding: var(--space-s);
+      border-radius: var(--radius-widget);
+      color: var(--text-strong);
+      line-height: var(--leading-ui);
+    }
+
+    .widget--medium {
+      grid-column: 1 / -1;
+    }
+
+    .widget--small {
+      aspect-ratio: 1;
+    }
+
+    /* ---------- Profil ---------- */
+    .widget--profile {
+      gap: var(--space-xs);
+      padding: var(--space-m);
+    }
+
+    .widget-profile__name {
+      color: var(--text-strong);
+      font-family: var(--font-display);
+      font-size: var(--text-xl);
+      font-weight: var(--weight-semibold);
+      line-height: var(--leading-tight);
+      letter-spacing: var(--tracking-display);
+    }
+
+    .widget-profile__lead {
+      max-inline-size: 30ch;
+      color: var(--text-body);
+      font-size: var(--text-sm);
+    }
+
+    /* ---------- Horloge ---------- */
+    /* Les chiffres suivent la largeur du widget (requête de conteneur) : jamais de débordement. */
+    .widget--clock {
+      grid-template-rows: auto 1fr auto;
+      container-type: inline-size;
+    }
+
+    .widget-clock__city {
+      font-family: var(--font-heading);
+      font-size: var(--text-xs);
+      font-weight: var(--weight-semibold);
+    }
+
+    .widget-clock__time {
+      align-self: center;
+      justify-self: start;
+      color: var(--clock-color);
+      font-family: var(--font-clock);
+      /* L'heure occupe 92 % de la largeur du widget, quelle que soit la police. */
+      font-size: calc(100cqi * 0.92 / var(--clock-em));
+      font-weight: var(--weight-semibold);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .widget-clock__date {
+      color: var(--text-body);
+      font-size: var(--text-xs);
+    }
+
+    .widget-clock__date::first-letter {
+      text-transform: uppercase;
+    }
+
+    .widget--clock time[hidden] {
+      display: none;
+    }
+
+    /* ---------- Projet à la une ---------- */
+    .widget--featured {
+      grid-template-rows: 1fr auto;
+      gap: var(--space-2xs);
+      text-decoration: none;
+      transition: scale var(--dur-base) var(--ease-spring-soft);
+    }
+
+    .widget--featured:active {
+      scale: 0.97;
+    }
+
+    /* Visuel de remplacement tant que le projet n'a pas de couverture (phase C : vraie image). */
+    .widget-featured__art {
+      border-radius: calc(var(--radius-widget) - var(--space-s) + 4px);
+      background:
+        radial-gradient(70% 90% at 30% 20%, var(--matter-200), transparent 60%),
+        linear-gradient(150deg, var(--matter-400), var(--matter-800));
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+    }
+
+    .widget-featured__art {
+      overflow: hidden;
+    }
+
+    .widget-featured__art :global(:is(picture, img)) {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    .widget-featured__text {
+      display: grid;
+      gap: 2px;
+    }
+
+    .widget-featured__label {
+      color: var(--text-body);
+      font-family: var(--font-heading);
+      font-size: var(--text-2xs);
+    }
+
+    .widget-featured__title {
+      font-family: var(--font-display);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-semibold);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .widget-featured__template {
+      justify-self: start;
+      color: var(--accent);
+      font-size: var(--text-2xs);
+    }
+
+    /* ---------- Icônes (mobile) ---------- */
+    .home-icons {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-m) var(--space-s);
+      --app-icon-size: var(--dock-icon);
+    }
+
+    .home-icons__app {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      gap: var(--space-3xs);
+      text-decoration: none;
+    }
+
+    /* Posé sur le fond d'écran, pas sur du verre : toujours clair, comme sur l'iPhone. */
+    .home-icons__label {
+      max-inline-size: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding-inline: var(--space-2xs);
+      border-radius: var(--radius-pill);
+      background-color: var(--wallpaper-label);
+      color: var(--color-white);
+      font-size: var(--text-2xs);
+      font-weight: var(--weight-medium);
+      text-shadow: var(--wallpaper-text-shadow);
+    }
+
+    /* ---------- Recherche (mobile) ---------- */
+    /* Posé sur le fond d'écran : texte clair, ombre neutre. */
+    .home-legal {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-3xs) var(--space-s);
+      padding-block: var(--space-s);
+      color: var(--color-white);
+      font-size: var(--text-xs);
+      text-shadow: var(--desktop-label-shadow);
+    }
+
+    .home-legal a {
+      color: inherit;
+      text-decoration-color: rgb(255 255 255 / 0.6);
+    }
+
+    .home-search {
+      position: fixed;
+      z-index: var(--z-desktop);
+      inset-block-end: calc(
+        var(--dock-height) + var(--space-xs) * 2 + var(--space-s) + env(safe-area-inset-bottom)
+      );
+      inset-inline-start: 50%;
+      translate: -50% 0;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-3xs);
+      min-block-size: 2rem;
+      padding-inline: var(--space-xs) var(--space-s);
+      border: 0;
+      border-radius: var(--radius-pill);
+      color: var(--text-strong);
+      font-size: var(--text-xs);
+      font-weight: var(--weight-semibold);
+    }
+
+    .home-search[hidden] {
+      display: none;
+    }
+
+    .home-search :global(svg) {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+
+    @media (min-width: 40rem) {
+      .home-screen {
+        justify-content: center;
+        grid-template-columns: minmax(0, 32rem);
+      }
+    }
+
+    /* ---------- Bureau ---------- */
+    @media (min-width: 64rem) {
+      .home-screen {
+        position: fixed;
+        inset: calc(var(--menubar-height) + var(--desktop-inset)) auto auto var(--desktop-inset);
+        min-block-size: 0;
+        padding: 0;
+        grid-template-columns: var(--widget-column);
+      }
+
+      .widgets {
+        grid-template-columns: repeat(2, var(--widget-small));
+      }
+
+      /* Sur ordinateur, les pages légales sont dans le menu LG. */
+      .home-legal {
+        display: none;
+      }
+
+      .widget--featured:hover {
+        scale: 1.02;
+      }
+
+      .home-icons,
+      .home-search {
+        display: none;
+      }
+    }
+
+    /* ---------- Intro du premier chargement ---------- */
+    @media (prefers-reduced-motion: no-preference) {
+      .widget {
+        animation: widget-in var(--dur-spring) var(--ease-spring) backwards;
+      }
+
+      .widget:nth-child(2) {
+        animation-delay: var(--stagger);
+      }
+
+      .widget:nth-child(3) {
+        animation-delay: calc(var(--stagger) * 2);
+      }
+    }
+
+    /* Écran de verrouillage : les widgets attendent son ouverture pour arriver. */
+    :global(:root[data-lock]:not([data-lock='opening'])) .widget {
+      animation-play-state: paused;
+    }
+
+    :global(:root[data-lock='opening']) .widget {
+      animation-delay: var(--dur-base);
+    }
+
+    :global(:root[data-lock='opening']) .widget:nth-child(2) {
+      animation-delay: calc(var(--dur-base) + var(--stagger));
+    }
+
+    :global(:root[data-lock='opening']) .widget:nth-child(3) {
+      animation-delay: calc(var(--dur-base) + var(--stagger) * 2);
+    }
+
+    @keyframes widget-in {
+      from {
+        opacity: 0;
+        scale: 0.94;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .widget--featured {
+        transition: none;
+      }
+    }
+  }
+</style>

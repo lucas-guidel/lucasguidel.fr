@@ -1,0 +1,183 @@
+---
+/**
+ * Appli Contact, façon Mail : un « Nouveau message » adressé à Lucas, bouton Envoyer dans la
+ * barre d'outils. À l'envoi, le message s'envole et la confirmation apparaît dessous. Les moyens
+ * de le joindre directement (adresse, copie, profils) restent sous le message ; sans clé
+ * Web3Forms en production, ils sont seuls.
+ */
+import CheckCircle from '@lucide/astro/icons/circle-check';
+import Send from '@lucide/astro/icons/send';
+import ContactForm from '@/components/ContactForm.astro';
+import ContactLinks from '@/components/ContactLinks.astro';
+import CopyEmail from '@/components/CopyEmail.astro';
+import PageTitle from '@/components/PageTitle.astro';
+import ToolbarButton from '@/components/ToolbarButton.astro';
+import Window from '@/components/Window.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getTranslator, toLocale } from '@/i18n/utils';
+import { CONTACT_FORM_AVAILABLE } from '@/services/contact';
+
+const FORM_ID = 'contact-form';
+const t = getTranslator(toLocale(Astro.currentLocale));
+const title = t('page.contact.title');
+---
+
+<BaseLayout route="contact" title={`${title} | Lucas Guidel`} description={t('contact.lead')}>
+  <Window title={CONTACT_FORM_AVAILABLE ? t('mail.new') : title} app="contact">
+    {CONTACT_FORM_AVAILABLE && (
+      <ToolbarButton
+        slot="toolbar"
+        class="mail-send"
+        type="submit"
+        form={FORM_ID}
+        tone="accent"
+        label={t('mail.send')}
+        showLabel
+      >
+        <Send aria-hidden="true" />
+      </ToolbarButton>
+    )}
+
+    <div class="mail">
+      <header class="mail__head">
+        <PageTitle size="compact">{title}</PageTitle>
+        <p class="mail__lead">{t('contact.lead')}</p>
+      </header>
+
+      {CONTACT_FORM_AVAILABLE && (
+        <div class="mail__desk">
+          <div class="mail__confirm" data-contact-confirm hidden>
+            <CheckCircle aria-hidden="true" />
+            <h2 tabindex="-1" data-confirm-title>
+              {t('form.sent.title')}
+            </h2>
+            <p>{t('form.sent.body')}</p>
+          </div>
+          <div class="mail__message" data-compose>
+            <ContactForm id={FORM_ID} />
+          </div>
+        </div>
+      )}
+
+      <section class="mail__direct" aria-labelledby="contact-direct">
+        <h2 id="contact-direct">{t('contact.direct')}</h2>
+        <CopyEmail />
+        <ContactLinks />
+      </section>
+    </div>
+  </Window>
+</BaseLayout>
+
+<style>
+  :global(.mail-send) {
+    margin-inline-start: auto;
+  }
+
+  .mail {
+    display: grid;
+    /* Colonne bornée à la fenêtre : sinon la largeur naturelle des champs l'élargit sur 320 px. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-l);
+    max-inline-size: 46rem;
+    margin-inline: auto;
+    padding: var(--space-l) var(--gutter) var(--space-2xl);
+  }
+
+  .mail__head {
+    display: grid;
+    gap: var(--space-2xs);
+  }
+
+  .mail__lead {
+    max-inline-size: var(--measure);
+    color: var(--text-muted);
+  }
+
+  /* Message et confirmation dans la même case : la confirmation attend dessous. */
+  .mail__desk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mail__message,
+  .mail__confirm {
+    grid-area: 1 / 1;
+  }
+
+  .mail__message {
+    padding: var(--space-2xs) var(--space-m) var(--space-m);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-raised);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      var(--shadow-raised);
+  }
+
+  .mail__confirm {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: var(--space-2xs);
+    padding: var(--space-xl) var(--space-m);
+    text-align: center;
+  }
+
+  .mail__confirm :global(svg) {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    color: var(--accent);
+  }
+
+  .mail__confirm h2 {
+    color: var(--text-strong);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+  }
+
+  .mail__confirm h2:focus {
+    outline: none;
+  }
+
+  .mail__confirm p {
+    max-inline-size: 36ch;
+    color: var(--text-muted);
+  }
+
+  /* `display: grid` ci-dessus l'emporterait sur l'attribut `hidden` du navigateur. */
+  .mail__message[hidden],
+  .mail__confirm[hidden] {
+    display: none;
+  }
+
+  /* Envoyé : le message s'envole vers le haut à droite, comme dans Mail. */
+  @media (prefers-reduced-motion: no-preference) {
+    .mail__message[data-leaving] {
+      z-index: 1;
+      animation: mail-send var(--dur-slow) var(--ease-in) forwards;
+    }
+  }
+
+  @keyframes mail-send {
+    30% {
+      transform: translateY(var(--space-s)) scale(0.96);
+    }
+    100% {
+      transform: translate(40%, -120%) scale(0.4) rotate(-6deg);
+      opacity: 0;
+    }
+  }
+
+  .mail__direct {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-s);
+    padding-block-start: var(--space-m);
+    border-block-start: 1px solid var(--line);
+  }
+
+  .mail__direct h2 {
+    color: var(--text-strong);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+  }
+</style>

@@ -1,0 +1,37 @@
+/* Masque visuellement un texte en le gardant lisible par les lecteurs d'écran. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/*
+  Accessibilité > Réduire les animations : le pendant, choisi sur le site, de
+  `prefers-reduced-motion`. Les composants ont chacun leur variante pour la préférence de
+  l'appareil ; ici, un seul arrêt pour tout le site. `!important` est le cas extrême documenté :
+  il faut l'emporter sur toutes les animations des composants, quelle que soit leur couche. Les
+  animations en JS (fenêtres, carrousel) lisent la même préférence (`scripts/motion/reduced-motion.ts`).
+*/
+:root[data-motion='reduce'] *,
+:root[data-motion='reduce'] *::before,
+:root[data-motion='reduce'] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0s !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+/* Accessibilité > Souligner les liens : dans le contenu des fenêtres. */
+:root[data-links='underline'] [data-window-body] a {
+  text-decoration-line: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 0.15em;
+}

@@ -1,0 +1,418 @@
+---
+/**
+ * Barre de menus (bureau) / barre d'état (mobile). Rien de décoratif : chaque élément marche.
+ * La langue s'affiche comme la source de saisie du Mac : la langue courante est marquée,
+ * l'autre est un lien vers la même page traduite.
+ */
+import AccessibilityPanel from '@/components/AccessibilityPanel.astro';
+import Monogram from '@/components/Monogram.astro';
+import SoundToggle from '@/components/SoundToggle.astro';
+import Search from '@lucide/astro/icons/search';
+import type { Locale } from '@/i18n/locales';
+import { LOCALES } from '@/i18n/locales';
+import { getTranslator, localizePath, toLocale } from '@/i18n/utils';
+import { MAIN_CONTENT_ID } from '@/layouts/landmarks';
+
+interface Props {
+  /** Nom de l'appli au premier plan (ou du bureau). */
+  appName: string;
+  /** Chemin de la page courante dans chaque langue. */
+  paths?: Partial<Record<Locale, string>> | undefined;
+}
+
+const { appName, paths } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+---
+
+<header class="menubar">
+  <a class="menubar__skip" href={`#${MAIN_CONTENT_ID}`}>
+    {t('nav.skip')}
+  </a>
+  <div class="menubar__start">
+    <!-- Menu LG (Popover API : s'ouvre sans JS). Les entrées qui ont besoin du JS sont masquées
+         jusqu'à ce qu'il les active. -->
+    <button
+      class="menubar__home"
+      type="button"
+      popovertarget="site-menu"
+      aria-label={`LG, ${t('menu.label')}`}
+    >
+      <Monogram />
+    </button>
+    <div class="site-menu glass" id="site-menu" popover data-site-menu>
+      <ul class="site-menu__list" role="list">
+        <li data-js-only hidden>
+          <button class="site-menu__item" type="button" data-about-open>
+            {t('menu.about')}
+          </button>
+        </li>
+        <li class="site-menu__separator" role="presentation" data-js-only hidden></li>
+        <li>
+          <a class="site-menu__item" href={localizePath('settings', locale)}>
+            {t('menu.settings')}
+          </a>
+        </li>
+        <li data-js-only hidden>
+          <button class="site-menu__item" type="button" data-spotlight-open>
+            {t('menu.spotlight')}
+            <kbd class="site-menu__shortcut" data-shortcut>
+              Ctrl K
+            </kbd>
+          </button>
+        </li>
+        <li class="site-menu__separator" role="presentation"></li>
+        <li>
+          <a class="site-menu__item" href={localizePath('home', locale)}>
+            {t('menu.desktop')}
+          </a>
+        </li>
+        <li data-js-only hidden>
+          <button class="site-menu__item" type="button" data-lock-now>
+            {t('menu.lock')}
+          </button>
+        </li>
+        <li class="site-menu__separator" role="presentation"></li>
+        <li>
+          <a class="site-menu__item" href={localizePath('legal', locale)}>
+            {t('nav.legal')}
+          </a>
+        </li>
+        <li>
+          <a class="site-menu__item" href={localizePath('privacy', locale)}>
+            {t('nav.privacy')}
+          </a>
+        </li>
+        <li class="site-menu__note">© {new Date().getFullYear()} Lucas Guidel</li>
+      </ul>
+    </div>
+    <p class="menubar__app" data-menubar-app data-desktop-name={t('desktop.name')}>
+      {appName}
+    </p>
+  </div>
+  <div class="menubar__end">
+    <SoundToggle />
+    <AccessibilityPanel />
+    <button
+      class="menubar__search"
+      type="button"
+      aria-label={t('spotlight.open')}
+      aria-keyshortcuts="Meta+K Control+K"
+      data-spotlight-open
+      hidden
+    >
+      <Search aria-hidden="true" />
+    </button>
+    <ul class="menubar__lang" role="list" aria-label={t('lang.label')}>
+      {LOCALES.map((code) => {
+        const href = paths?.[code];
+        return (
+          <li>
+            {code === locale ? (
+              <span class="menubar__lang-option" aria-current="true" lang={code}>
+                {code.toUpperCase()}
+              </span>
+            ) : href ? (
+              <a
+                class="menubar__lang-option"
+                href={href}
+                hreflang={code}
+                lang={code}
+                data-lang-link
+              >
+                {code.toUpperCase()}
+              </a>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+    <time class="menubar__clock menubar__clock--long" data-clock="menubar" hidden></time>
+    <time class="menubar__clock menubar__clock--short" data-clock="time" hidden></time>
+  </div>
+</header>
+
+<style>
+  @layer components {
+    .menubar {
+      position: fixed;
+      z-index: var(--z-menubar);
+      inset: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-s);
+      block-size: calc(var(--statusbar-height) + env(safe-area-inset-top));
+      padding: env(safe-area-inset-top) var(--space-m) 0;
+      color: var(--text-strong);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-semibold);
+      line-height: var(--leading-ui);
+      font-variant-numeric: tabular-nums;
+      text-shadow: var(--text-shadow-desktop);
+      /* Voile léger : la barre reste lisible sur un fond d'écran clair. */
+      background: var(--menubar-veil);
+    }
+
+    .menubar__start,
+    .menubar__end {
+      display: flex;
+      align-items: center;
+      gap: var(--space-s);
+    }
+
+    /* Mobile : barre d'état d'iPhone, l'heure à gauche, la langue à droite. */
+    .menubar__start {
+      display: none;
+    }
+
+    .menubar__end {
+      flex: 1;
+      flex-direction: row-reverse;
+      justify-content: space-between;
+    }
+
+    .menubar__clock--long {
+      display: none;
+    }
+
+    .menubar__home {
+      display: inline-grid;
+      place-items: center;
+      min-inline-size: var(--target-pointer);
+      min-block-size: var(--target-pointer);
+      font-weight: var(--weight-bold);
+      letter-spacing: -0.04em;
+      text-decoration: none;
+    }
+
+    .menubar__home {
+      display: inline-grid;
+      place-items: center;
+      padding: 0 var(--space-2xs);
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: none;
+      color: inherit;
+      font: inherit;
+      font-weight: var(--weight-bold);
+    }
+
+    /* À la taille de la barre de menus, le trait s'épaissit pour rester net. */
+    .menubar__home :global(.monogram) {
+      inline-size: 1.35em;
+      block-size: 1.35em;
+      stroke-width: 11;
+    }
+
+    .menubar__home:hover,
+    .menubar__home:has(+ .site-menu:popover-open) {
+      background-color: var(--glass-tint-clear-hover);
+    }
+
+    .menubar__app {
+      font-family: var(--font-display);
+      font-weight: var(--weight-semibold);
+    }
+
+    .menubar__search {
+      display: none;
+      place-items: center;
+      min-inline-size: var(--target-pointer);
+      min-block-size: var(--target-pointer);
+      padding: 0 var(--space-2xs);
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: none;
+      color: inherit;
+    }
+
+    .menubar__search :global(svg) {
+      inline-size: 0.9375rem;
+      block-size: 0.9375rem;
+    }
+
+    .menubar__search:hover {
+      background-color: var(--glass-tint-clear-hover);
+    }
+
+    /* ---------- Menu LG ---------- */
+    .site-menu {
+      position: fixed;
+      inset: calc(var(--menubar-height) + 4px) auto auto var(--space-2xs);
+      min-inline-size: 15rem;
+      margin: 0;
+      padding: var(--space-3xs);
+      border: 0;
+      border-radius: var(--radius-control);
+      color: var(--text-strong);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-regular);
+      text-shadow: none;
+    }
+
+    .site-menu__list {
+      display: grid;
+    }
+
+    .site-menu__item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-m);
+      inline-size: 100%;
+      min-block-size: var(--target-pointer);
+      padding: var(--space-3xs) var(--space-xs);
+      border: 0;
+      border-radius: calc(var(--radius-control) - var(--space-3xs));
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      text-decoration: none;
+    }
+
+    .site-menu__item:hover,
+    .site-menu__item:focus-visible {
+      outline: none;
+      background-color: var(--accent);
+      color: var(--text-on-accent);
+    }
+
+    .site-menu__note {
+      padding: var(--space-3xs) var(--space-xs) var(--space-2xs);
+      color: var(--text-muted);
+      font-size: var(--text-2xs);
+    }
+
+    .site-menu__shortcut {
+      color: inherit;
+      font-family: var(--font-sans);
+      font-size: var(--text-xs);
+      opacity: 0.7;
+    }
+
+    .site-menu__separator {
+      block-size: 1px;
+      margin: var(--space-3xs) var(--space-xs);
+      background-color: var(--line);
+    }
+
+    .site-menu [hidden] {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .site-menu:popover-open {
+        animation: menu-in var(--dur-fast) var(--ease-out);
+      }
+    }
+
+    @keyframes menu-in {
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+    }
+
+    .menubar__lang {
+      display: flex;
+      padding: 2px;
+      border-radius: var(--radius-pill);
+      background-color: var(--control-track);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    .menubar__lang-option {
+      display: inline-grid;
+      place-items: center;
+      min-inline-size: var(--target-min);
+      min-block-size: var(--target-pointer);
+      padding-inline: var(--space-2xs);
+      border-radius: var(--radius-pill);
+      font-size: var(--text-2xs);
+      font-weight: var(--weight-semibold);
+      text-decoration: none;
+      text-shadow: none;
+    }
+
+    a.menubar__lang-option {
+      color: var(--text-muted);
+      transition: color var(--dur-fast) var(--ease-out);
+    }
+
+    a.menubar__lang-option:hover {
+      color: var(--text-strong);
+    }
+
+    .menubar__lang-option[aria-current] {
+      background-color: var(--control-thumb);
+      color: var(--control-thumb-ink);
+    }
+
+    /* Lien d'évitement : hors champ jusqu'au focus clavier. */
+    .menubar__skip {
+      position: absolute;
+      z-index: var(--z-skip);
+      inset-block-start: var(--space-2xs);
+      inset-inline-start: var(--space-2xs);
+      padding: var(--space-2xs) var(--space-s);
+      border-radius: var(--radius-pill);
+      background-color: var(--accent);
+      color: var(--text-on-accent);
+      text-shadow: none;
+      translate: 0 -200%;
+    }
+
+    .menubar__skip:focus-visible {
+      translate: none;
+    }
+
+    @media (min-width: 64rem) {
+      .menubar {
+        block-size: var(--menubar-height);
+        padding: 0 var(--space-s);
+        font-size: var(--text-xs);
+        font-weight: var(--weight-medium);
+        background: var(--menubar-tint);
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+        box-shadow: inset 0 -1px 0 var(--line);
+      }
+
+      .menubar__start {
+        display: flex;
+      }
+
+      .menubar__end {
+        flex: none;
+        flex-direction: row;
+      }
+
+      .menubar__clock--long {
+        display: inline;
+      }
+
+      .menubar__search:not([hidden]) {
+        display: inline-grid;
+      }
+
+      .menubar__clock--short {
+        display: none;
+      }
+
+      .menubar__lang-option {
+        min-inline-size: 2.25rem;
+        min-block-size: var(--target-pointer);
+      }
+    }
+
+    /* `display` ci-dessus l'emporterait sur `hidden` : l'heure reste cachée tant que le JS ne l'a pas écrite. */
+    .menubar__clock[hidden] {
+      display: none;
+    }
+
+    :root:is([data-quality='lite'], [data-transparency='reduce']) .menubar {
+      backdrop-filter: none;
+    }
+  }
+</style>

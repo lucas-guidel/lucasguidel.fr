@@ -1,0 +1,430 @@
+---
+/**
+ * Recherche façon Spotlight (Cmd/Ctrl + K, loupe de la barre de menus, bouton de l'écran
+ * d'accueil mobile). Tous les résultats possibles sont rendus ici (applis, projets, actions) puis
+ * filtrés par `scripts/desktop/spotlight.ts` : champ en combobox, liste en listbox, résultat actif
+ * suivi par `aria-activedescendant`. Sans JS, le dialogue ne s'ouvre jamais (le dock suffit).
+ */
+import Copy from '@lucide/astro/icons/copy';
+import Folder from '@lucide/astro/icons/folder';
+import Info from '@lucide/astro/icons/info';
+import LayoutGrid from '@lucide/astro/icons/layout-grid';
+import Lock from '@lucide/astro/icons/lock';
+import Moon from '@lucide/astro/icons/moon';
+import Search from '@lucide/astro/icons/search';
+import Sun from '@lucide/astro/icons/sun';
+import AppIcon from '@/components/AppIcon.astro';
+import { desktopApps, siteApps, type AppId } from '@/data/apps';
+import { PROFILE } from '@/data/profile';
+import { getProjects, projectPath, projectSlug } from '@/data/projects';
+import type { UiKey } from '@/i18n/ui';
+import { getTranslator, localizePath, toLocale } from '@/i18n/utils';
+
+type Group = 'apps' | 'projects' | 'actions';
+type ActionIcon = 'copy' | 'info' | 'desktop' | 'lock' | 'sun' | 'moon';
+
+interface Item {
+  id: string;
+  group: Group;
+  title: string;
+  subtitle?: string | undefined;
+  keywords?: string;
+  href?: string;
+  action?: string;
+  /** Action proposée seulement dans ce thème (passer en clair depuis le sombre…). */
+  when?: 'light' | 'dark';
+  external?: boolean;
+  download?: boolean;
+  app?: AppId;
+  icon?: ActionIcon;
+  /** Action « copier » : texte copié et message de confirmation. */
+  value?: string;
+  done?: string;
+}
+
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const projects = await getProjects(locale);
+
+const GROUP_LABELS: Record<Group, UiKey> = {
+  apps: 'spotlight.group.apps',
+  projects: 'spotlight.group.projects',
+  actions: 'spotlight.group.actions',
+};
+
+const items: Item[] = [
+  ...[...siteApps(locale), ...desktopApps(locale)].map((app): Item => ({
+    id: `app-${app.id}`,
+    group: 'apps',
+    title: t(app.label),
+    href: app.href,
+    download: app.download,
+    app: app.id,
+  })),
+  ...projects.map((project): Item => ({
+    id: `project-${projectSlug(project)}`,
+    group: 'projects',
+    title: project.data.title,
+    subtitle: project.data.role,
+    keywords: [project.data.summary, project.data.start.slice(0, 4), ...project.data.tools].join(
+      ' ',
+    ),
+    href: projectPath(projectSlug(project), locale),
+  })),
+  {
+    id: 'action-email',
+    group: 'actions',
+    title: t('action.copyEmail'),
+    subtitle: PROFILE.email,
+    keywords: 'mail email contact',
+    action: 'copy-email',
+    icon: 'copy',
+    value: PROFILE.email,
+    done: t('contact.copied'),
+  },
+  {
+    id: 'action-about',
+    group: 'actions',
+    title: t('menu.about'),
+    keywords: t('page.about.title'),
+    action: 'about',
+    icon: 'info',
+  },
+  {
+    id: 'action-desktop',
+    group: 'actions',
+    title: t('menu.desktop'),
+    href: localizePath('home', locale),
+    icon: 'desktop',
+  },
+  { id: 'action-lock', group: 'actions', title: t('menu.lock'), action: 'lock', icon: 'lock' },
+  {
+    id: 'action-light',
+    group: 'actions',
+    title: t('action.themeLight'),
+    keywords: 'theme',
+    action: 'theme-light',
+    when: 'dark',
+    icon: 'sun',
+  },
+  {
+    id: 'action-dark',
+    group: 'actions',
+    title: t('action.themeDark'),
+    keywords: 'theme',
+    action: 'theme-dark',
+    when: 'light',
+    icon: 'moon',
+  },
+  ...(PROFILE.linkedin
+    ? [
+        {
+          id: 'action-linkedin',
+          group: 'actions',
+          title: t('action.linkedin'),
+          href: PROFILE.linkedin,
+          external: true,
+          app: 'linkedin',
+        } satisfies Item,
+      ]
+    : []),
+  ...(PROFILE.github
+    ? [
+        {
+          id: 'action-github',
+          group: 'actions',
+          title: t('action.github'),
+          href: PROFILE.github,
+          external: true,
+          app: 'github',
+        } satisfies Item,
+      ]
+    : []),
+];
+
+/** Texte comparé à la saisie : minuscules, sans accents (« reglages » trouve « Réglages »). */
+function searchable(...parts: (string | undefined)[]): string {
+  return parts.filter(Boolean).join(' ').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+const ICONS = {
+  copy: Copy,
+  info: Info,
+  desktop: LayoutGrid,
+  lock: Lock,
+  sun: Sun,
+  moon: Moon,
+} as const;
+---
+
+<dialog class="spotlight" aria-label={t('spotlight.label')} data-spotlight>
+  <div class="spotlight__panel glass">
+    <div class="spotlight__field">
+      <Search aria-hidden="true" />
+      <input
+        class="spotlight__input"
+        type="text"
+        role="combobox"
+        aria-label={t('spotlight.label')}
+        aria-expanded="false"
+        aria-controls="spotlight-results"
+        aria-autocomplete="list"
+        placeholder={t('spotlight.placeholder')}
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        data-spotlight-input
+      />
+    </div>
+    <ul
+      class="spotlight__results"
+      id="spotlight-results"
+      role="listbox"
+      aria-label={t('spotlight.label')}
+      data-spotlight-results
+      hidden
+    >
+      {items.map((item) => {
+        const Icon = item.icon ? ICONS[item.icon] : null;
+        return (
+          <li
+            class="spotlight__option"
+            id={`spotlight-${item.id}`}
+            role="option"
+            aria-selected="false"
+            data-group={item.group}
+            data-title={searchable(item.title)}
+            data-search={searchable(item.title, item.subtitle, item.keywords)}
+            data-href={item.href}
+            data-action={item.action}
+            data-when={item.when}
+            data-external={item.external || undefined}
+            data-download={item.download || undefined}
+            data-value={item.value}
+            data-done={item.done}
+            hidden
+          >
+            <span class="spotlight__icon" aria-hidden="true">
+              {item.app ? (
+                <AppIcon app={item.app} />
+              ) : item.group === 'projects' ? (
+                <span class="spotlight__glyph spotlight__glyph--folder">
+                  <Folder />
+                </span>
+              ) : (
+                Icon && (
+                  <span class="spotlight__glyph">
+                    <Icon />
+                  </span>
+                )
+              )}
+            </span>
+            <span class="spotlight__text">
+              <span class="spotlight__title">{item.title}</span>
+              {item.subtitle && <span class="spotlight__subtitle">{item.subtitle}</span>}
+            </span>
+            <span class="spotlight__kind">{t(GROUP_LABELS[item.group])}</span>
+          </li>
+        );
+      })}
+    </ul>
+    <p
+      class="spotlight__empty"
+      data-spotlight-empty
+      data-template={t('spotlight.empty')}
+      hidden
+    ></p>
+    <p
+      class="sr-only"
+      role="status"
+      data-spotlight-count
+      data-count-one={t('spotlight.count.one')}
+      data-count-other={t('spotlight.count.other')}
+    ></p>
+  </div>
+</dialog>
+
+<style>
+  @layer components {
+    /* Le dialogue couvre l'écran (clic à côté = fermer) ; le panneau est posé en haut, comme sur le Mac. */
+    .spotlight {
+      position: fixed;
+      inset: 0;
+      inline-size: 100%;
+      max-inline-size: none;
+      block-size: 100%;
+      max-block-size: none;
+      margin: 0;
+      padding: calc(var(--statusbar-height) + env(safe-area-inset-top)) var(--space-s) 0;
+      border: 0;
+      background: none;
+      color: var(--text-body);
+    }
+
+    .spotlight::backdrop {
+      background-color: rgb(0 0 0 / 0.25);
+    }
+
+    .spotlight__panel {
+      inline-size: min(100%, 40rem);
+      margin-inline: auto;
+      border-radius: var(--radius-widget);
+      overflow: hidden;
+    }
+
+    .spotlight__field {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding-inline: var(--space-m);
+    }
+
+    .spotlight__field :global(svg) {
+      flex: none;
+      inline-size: 1.375rem;
+      block-size: 1.375rem;
+      color: var(--text-muted);
+    }
+
+    .spotlight__input {
+      flex: 1;
+      min-inline-size: 0;
+      block-size: 3.5rem;
+      border: 0;
+      background: none;
+      color: var(--text-strong);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-regular);
+    }
+
+    .spotlight__input::placeholder {
+      color: var(--text-placeholder);
+    }
+
+    /* Le champ est toujours focalisé quand le panneau est ouvert : le panneau porte le contour. */
+    .spotlight__input:focus-visible {
+      outline: none;
+    }
+
+    .spotlight__panel:has(.spotlight__input:focus-visible) {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: 2px;
+    }
+
+    .spotlight__results {
+      display: grid;
+      gap: 2px;
+      max-block-size: min(26rem, 60dvh);
+      padding: var(--space-2xs);
+      overflow-y: auto;
+      border-block-start: 1px solid var(--line);
+    }
+
+    .spotlight__results[hidden],
+    .spotlight__option[hidden],
+    .spotlight__empty[hidden] {
+      display: none;
+    }
+
+    .spotlight__option {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-xs);
+      min-block-size: var(--target-min);
+      padding: var(--space-3xs) var(--space-xs);
+      border-radius: var(--radius-control);
+      cursor: pointer;
+    }
+
+    .spotlight__option[aria-selected='true'] {
+      background-color: var(--accent);
+      color: var(--text-on-accent);
+    }
+
+    .spotlight__icon {
+      --app-icon-size: 2rem;
+      display: grid;
+    }
+
+    .spotlight__glyph {
+      display: grid;
+      place-items: center;
+      inline-size: 2rem;
+      aspect-ratio: 1;
+      border-radius: var(--radius-icon);
+      background-color: var(--glass-tint-clear-hover);
+      color: var(--text-strong);
+    }
+
+    .spotlight__glyph--folder {
+      background: linear-gradient(160deg, var(--matter-300), var(--matter-600));
+      color: var(--color-white);
+    }
+
+    .spotlight__glyph :global(svg) {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+    }
+
+    .spotlight__text {
+      display: grid;
+      min-inline-size: 0;
+      line-height: var(--leading-ui);
+    }
+
+    .spotlight__title {
+      color: var(--text-strong);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .spotlight__subtitle,
+    .spotlight__kind {
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .spotlight__option[aria-selected='true']
+      :is(.spotlight__title, .spotlight__subtitle, .spotlight__kind) {
+      color: inherit;
+    }
+
+    .spotlight__empty {
+      padding: var(--space-s) var(--space-m) var(--space-m);
+      border-block-start: 1px solid var(--line);
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+    }
+
+    @media (min-width: 64rem) {
+      .spotlight {
+        padding-block-start: 18dvh;
+      }
+
+      .spotlight::backdrop {
+        background: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .spotlight[open] .spotlight__panel {
+        animation: spotlight-in var(--dur-base) var(--ease-spring-soft);
+      }
+    }
+
+    @keyframes spotlight-in {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+    }
+  }
+</style>

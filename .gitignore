@@ -1,0 +1,27 @@
+# build
+dist/
+.astro/
+
+# dépendances
+node_modules/
+
+# variables d'environnement (garder .env.example)
+.env
+.env.*
+!.env.example
+
+# journaux
+npm-debug.log*
+
+# système et éditeurs
+.DS_Store
+.vscode/
+.idea/
+
+# réglages locaux de Claude Code
+.claude/settings.local.json
+
+# notes de travail et consignes de Claude Code (gardées en local, dépôt public)
+CLAUDE.md
+tasks/
+.claude/

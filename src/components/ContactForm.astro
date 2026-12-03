@@ -1,0 +1,230 @@
+---
+/**
+ * Message de contact façon « Nouveau message » de Mail : destinataire fixe, puis nom, adresse
+ * et message. Balisage seul : validation, envoi et états dans `scripts/contact-form.ts`. Le bouton
+ * Envoyer est dans la barre d'outils de la fenêtre (attribut `form`).
+ * `method="post"` : sans JS, les données ne doivent jamais partir dans l'adresse de la page.
+ */
+import { PROFILE } from '@/data/profile';
+import { getTranslator, localizePath, toLocale } from '@/i18n/utils';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const FIELDS = [
+  {
+    name: 'name',
+    label: t('form.name'),
+    placeholder: t('form.placeholder.name'),
+    type: 'text',
+    autocomplete: 'name',
+    max: 120,
+  },
+  {
+    name: 'email',
+    label: t('form.email'),
+    placeholder: t('form.placeholder.email'),
+    type: 'email',
+    autocomplete: 'email',
+    max: 254,
+  },
+] as const;
+---
+
+<form
+  class="compose"
+  id={id}
+  method="post"
+  data-contact-form
+  novalidate
+  data-msg-required={t('form.error.required')}
+  data-msg-email={t('form.error.email')}
+  data-msg-short={t('form.error.short')}
+  data-msg-sending={t('form.sending')}
+  data-msg-failed={t('form.failed').replace('{email}', PROFILE.email)}
+  data-subject={t('form.subject')}
+>
+  <p class="compose__row">
+    <span class="compose__label">{t('mail.to')} :</span>
+    <span class="compose__recipient">{PROFILE.name}</span>
+  </p>
+
+  {FIELDS.map(({ name, label, placeholder, type, autocomplete, max }) => (
+    <div class="compose__field">
+      <div class="compose__row">
+        <label class="compose__label" for={`contact-${name}`}>
+          {label} :
+        </label>
+        <input
+          class="compose__input"
+          id={`contact-${name}`}
+          name={name}
+          type={type}
+          placeholder={placeholder}
+          autocomplete={autocomplete}
+          maxlength={max}
+          required
+          aria-describedby={`contact-${name}-error`}
+        />
+      </div>
+      <p class="compose__error" id={`contact-${name}-error`} />
+    </div>
+  ))}
+
+  <div class="compose__field compose__field--message">
+    <label class="sr-only" for="contact-message">
+      {t('form.message')}
+    </label>
+    <textarea
+      class="compose__message"
+      id="contact-message"
+      name="message"
+      rows="9"
+      placeholder={t('form.placeholder.message')}
+      maxlength="5000"
+      required
+      aria-describedby="contact-message-error"
+    ></textarea>
+    <p class="compose__error" id="contact-message-error"></p>
+  </div>
+
+  <!-- Piège à robots : invisible et hors de la tabulation. Rempli = message ignoré. -->
+  <div class="compose__trap" aria-hidden="true">
+    <label for="contact-website">{t('form.trap')}</label>
+    <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+
+  <p class="compose__status" role="status" data-form-status></p>
+  <p class="compose__privacy">
+    {t('contact.privacy')} <a href={localizePath('privacy', locale)}>{t('contact.privacy.link')}</a>
+  </p>
+</form>
+
+<script>
+  import '@/scripts/contact-form';
+</script>
+
+<style>
+  @layer components {
+    .compose {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* Information RGPD sous le formulaire, discrète. */
+    .compose__privacy {
+      padding: var(--space-2xs) var(--space-s) var(--space-s);
+      color: var(--text-muted);
+      font-size: var(--text-xs);
+    }
+
+    .compose__privacy a {
+      color: var(--accent);
+    }
+
+    /* Une ligne d'en-tête de message : étiquette grise, valeur, filet dessous. Passe à la ligne
+       en grande taille de texte sur un écran étroit. */
+    .compose__row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2xs);
+      min-block-size: var(--target-min);
+      border-block-end: 1px solid var(--line);
+    }
+
+    .compose__label {
+      flex: none;
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+    }
+
+    .compose__recipient {
+      padding: 0 var(--space-2xs);
+      border-radius: var(--radius-pill);
+      background-color: var(--accent-wash);
+      color: var(--accent);
+      font-size: var(--text-sm);
+      line-height: 1.7;
+    }
+
+    .compose__input,
+    .compose__message {
+      flex: 1;
+      min-inline-size: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text-strong);
+      line-height: var(--leading-body);
+    }
+
+    .compose__input {
+      flex: 1 1 8rem;
+      align-self: stretch;
+    }
+
+    .compose__message {
+      display: block;
+      inline-size: 100%;
+      min-block-size: 12rem;
+      padding-block: var(--space-s);
+      resize: vertical;
+    }
+
+    .compose :is(input, textarea)::placeholder {
+      color: var(--text-placeholder);
+      opacity: 1;
+    }
+
+    /* Le focus se voit sur le champ, pas seulement sur le curseur. */
+    .compose :is(input, textarea):focus-visible {
+      outline: none;
+    }
+
+    .compose__field:focus-within .compose__row,
+    .compose__field--message:focus-within {
+      box-shadow: 0 1px 0 var(--focus-color);
+    }
+
+    .compose__row:has([aria-invalid='true']),
+    .compose__field--message:has([aria-invalid='true']) {
+      box-shadow: 0 1px 0 var(--text-danger);
+    }
+
+    .compose__error {
+      padding-block: var(--space-3xs) 0;
+      color: var(--text-danger);
+      font-size: var(--text-sm);
+    }
+
+    .compose__error:empty {
+      display: none;
+    }
+
+    .compose__trap {
+      position: absolute;
+      inset-inline-start: -100vw;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+    }
+
+    .compose__status {
+      padding-block-start: var(--space-xs);
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+    }
+
+    .compose__status:empty {
+      display: none;
+    }
+
+    .compose__status[data-tone='error'] {
+      color: var(--text-danger);
+    }
+  }
+</style>

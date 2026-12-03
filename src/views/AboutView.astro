@@ -1,0 +1,475 @@
+---
+/**
+ * Appli À propos, façon fiche de l'app Contacts : avatar, nom, formation, boutons ronds pour
+ * joindre Lucas, puis des champs étiquetés (bio, parcours, compétences, langues) en un seul
+ * défilement. Le parcours garde son axe des années : chaque barre suit les vraies dates.
+ */
+import { Picture } from 'astro:assets';
+import { render } from 'astro:content';
+import FileText from '@lucide/astro/icons/file-text';
+import Mail from '@lucide/astro/icons/mail';
+import BrandIcon from '@/components/BrandIcon.astro';
+import PageTitle from '@/components/PageTitle.astro';
+import ToolLogo from '@/components/ToolLogo.astro';
+import Window from '@/components/Window.astro';
+import { currentMonth, getAbout, layoutTimeline } from '@/data/about';
+import { PROFILE } from '@/data/profile';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import type { UiKey } from '@/i18n/ui';
+import { formatMonth, getTranslator, toLocale } from '@/i18n/utils';
+
+const KIND_LABELS = {
+  education: 'about.kind.education',
+  experience: 'about.kind.experience',
+} as const satisfies Record<string, UiKey>;
+
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const about = await getAbout(locale);
+const { Content } = await render(about);
+const { photo, photoAlt, timeline, skills, languages, template } = about.data;
+const { entries, years } = layoutTimeline(timeline, currentMonth());
+const cv = PROFILE.cv[locale];
+const title = t('page.about.title');
+const initials = PROFILE.name
+  .split(' ')
+  .map((part) => part.charAt(0))
+  .join('');
+---
+
+<BaseLayout route="about" title={`${title} | Lucas Guidel`} description={t('about.description')}>
+  <Window title={title} app="about">
+    <div class="card">
+      <header class="card__head">
+        <div class="avatar">
+          {photo ? (
+            <Picture
+              src={photo}
+              alt={photoAlt ?? ''}
+              formats={['avif', 'webp']}
+              widths={[192, 384]}
+              sizes="6rem"
+              loading="eager"
+            />
+          ) : (
+            <span aria-hidden="true">{initials}</span>
+          )}
+        </div>
+        <PageTitle>{PROFILE.name}</PageTitle>
+        <p class="card__headline">{t('about.headline')}</p>
+        {template && <p class="card__note">{t('about.template')}</p>}
+
+        <ul class="actions" role="list" aria-label={t('about.actions')}>
+          <li>
+            <a class="action" href={`mailto:${PROFILE.email}`}>
+              <span class="action__icon">
+                <Mail aria-hidden="true" />
+              </span>
+              <span class="action__label">{t('about.action.mail')}</span>
+            </a>
+          </li>
+          {PROFILE.linkedin && (
+            <li>
+              <a class="action" href={PROFILE.linkedin} target="_blank" rel="noopener noreferrer">
+                <span class="action__icon">
+                  <BrandIcon name="linkedin" />
+                </span>
+                <span class="action__label">
+                  LinkedIn<span class="sr-only"> {t('app.newTab')}</span>
+                </span>
+              </a>
+            </li>
+          )}
+          {PROFILE.github && (
+            <li>
+              <a class="action" href={PROFILE.github} target="_blank" rel="noopener noreferrer">
+                <span class="action__icon">
+                  <BrandIcon name="github" />
+                </span>
+                <span class="action__label">
+                  GitHub<span class="sr-only"> {t('app.newTab')}</span>
+                </span>
+              </a>
+            </li>
+          )}
+          {cv && (
+            <li>
+              <a class="action" href={cv} download>
+                <span class="action__icon">
+                  <FileText aria-hidden="true" />
+                </span>
+                <span class="action__label">{t('app.cv')}</span>
+              </a>
+            </li>
+          )}
+        </ul>
+      </header>
+
+      <section class="field" aria-labelledby="about-bio">
+        <h2 class="field__label" id="about-bio">
+          {t('about.bio')}
+        </h2>
+        <div class="field__value prose">
+          <Content />
+        </div>
+      </section>
+
+      <section class="field" aria-labelledby="about-timeline">
+        <h2 class="field__label" id="about-timeline">
+          {t('about.timeline')}
+        </h2>
+        <div class="field__value timeline">
+          <div class="timeline__ruler" aria-hidden="true">
+            {years.map(({ year, at }) => (
+              <span class="timeline__year" style={`--at: ${at}`}>
+                {year}
+              </span>
+            ))}
+          </div>
+          <ol class="timeline__list" role="list">
+            {entries.map((entry) => (
+              <li class="step" style={`--from: ${entry.from}; --to: ${entry.to}`}>
+                <span class="step__track" aria-hidden="true">
+                  <span class="step__bar" data-kind={entry.kind} />
+                </span>
+                <p class="step__title">
+                  <strong>{entry.title}</strong>
+                  {', '}
+                  {entry.place}
+                </p>
+                <p class="step__meta">
+                  {t(KIND_LABELS[entry.kind])}
+                  {', '}
+                  <time datetime={entry.start}>{formatMonth(entry.start, locale, 'short')}</time>
+                  {` ${t('date.to')} `}
+                  {entry.end ? (
+                    <time datetime={entry.end}>{formatMonth(entry.end, locale, 'short')}</time>
+                  ) : (
+                    t('date.present')
+                  )}
+                </p>
+                {entry.detail && <p class="step__meta">{entry.detail}</p>}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section class="field" aria-labelledby="about-skills">
+        <h2 class="field__label" id="about-skills">
+          {t('about.skills')}
+        </h2>
+        <div class="field__value skills">
+          {skills.map(({ group, items, tools }) => (
+            <div class="skills__group">
+              <h3>{group}</h3>
+              <ul class="skills__items" role="list">
+                {items.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+              {tools.length > 0 && (
+                <ul class="skills__tools" role="list" aria-label={t('project.tools')}>
+                  {tools.map((tool) => (
+                    <ToolLogo name={tool} />
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {languages.length > 0 && (
+        <section class="field" aria-labelledby="about-languages">
+          <h2 class="field__label" id="about-languages">
+            {t('about.languages')}
+          </h2>
+          <dl class="field__value languages">
+            {languages.map(({ name, level }) => (
+              <div>
+                <dt>{name}</dt>
+                <dd>{level}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+    </div>
+  </Window>
+</BaseLayout>
+
+<style>
+  .card {
+    display: grid;
+    max-inline-size: 62rem;
+    margin-inline: auto;
+    padding: var(--space-xl) var(--gutter) var(--space-2xl);
+  }
+
+  /* ---------- En-tête de la fiche ---------- */
+  .card__head {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+    padding-block-end: var(--space-l);
+    text-align: center;
+  }
+
+  .avatar {
+    display: grid;
+    place-items: center;
+    inline-size: 6rem;
+    aspect-ratio: 1;
+    margin-block-end: var(--space-2xs);
+    overflow: hidden;
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--color-graphite-400), var(--color-graphite-700));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.25),
+      0 8px 24px -10px rgb(0 0 0 / 0.7);
+    color: var(--text-strong);
+    font-size: 2.25rem;
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.02em;
+  }
+
+  .avatar :global(img) {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .card__headline {
+    color: var(--text-body);
+  }
+
+  .card__note {
+    color: var(--accent);
+    font-size: var(--text-xs);
+  }
+
+  /* Boutons ronds sous le nom, comme sur une fiche Contacts. */
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-s);
+    margin-block-start: var(--space-s);
+  }
+
+  .action {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3xs);
+    min-inline-size: 4.5rem;
+    padding: var(--space-2xs);
+    border-radius: var(--radius-control);
+    background: var(--button-glass);
+    box-shadow: var(--button-glass-shadow);
+    color: var(--text-strong);
+    text-decoration: none;
+    transition: scale var(--dur-base) var(--ease-spring-soft);
+  }
+
+  .action:active {
+    scale: 0.96;
+  }
+
+  .action:hover {
+    background: var(--button-glass-hover);
+  }
+
+  .action__icon {
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+  }
+
+  .action__icon :global(svg) {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+
+  .action__label {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+  }
+
+  /* ---------- Champs étiquetés ---------- */
+  .field {
+    display: grid;
+    gap: var(--space-2xs);
+    padding-block: var(--space-m);
+    border-block-start: 1px solid var(--line);
+  }
+
+  .field__label {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+  }
+
+  .field__value {
+    min-inline-size: 0;
+  }
+
+  .prose {
+    display: grid;
+    gap: var(--space-s);
+    max-inline-size: var(--measure);
+    line-height: var(--leading-body);
+  }
+
+  /* ---------- Parcours : barres posées sur l'axe des années ---------- */
+  .timeline {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  .timeline__ruler {
+    position: relative;
+    block-size: 1.25rem;
+    border-block-end: 1px solid var(--line);
+  }
+
+  .timeline__year {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: calc(var(--at) * 100%);
+    padding-inline-start: var(--space-3xs);
+    border-inline-start: 1px solid var(--line);
+    color: var(--text-muted);
+    font-size: var(--text-2xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+
+  .timeline__list {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  .step {
+    display: grid;
+    gap: 2px;
+  }
+
+  .step__track {
+    display: block;
+    block-size: 6px;
+    margin-block-end: var(--space-2xs);
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-raised);
+  }
+
+  /* Début et longueur = vraies dates ; au moins un point visible pour une ligne très courte. */
+  .step__bar {
+    display: block;
+    block-size: 100%;
+    margin-inline-start: calc(var(--from) * 100%);
+    inline-size: max(calc((var(--to) - var(--from)) * 100%), 6px);
+    border-radius: inherit;
+    background-color: var(--accent);
+  }
+
+  .step__bar[data-kind='experience'] {
+    background-color: var(--text-strong);
+  }
+
+  .step__title {
+    color: var(--text-body);
+    font-family: var(--font-heading);
+  }
+
+  .step__title strong {
+    color: var(--text-strong);
+    font-weight: var(--weight-semibold);
+  }
+
+  .step__meta {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  /* ---------- Compétences, langues ---------- */
+  .skills {
+    display: grid;
+    gap: var(--space-l);
+  }
+
+  .skills__group {
+    display: grid;
+    gap: var(--space-2xs);
+  }
+
+  .skills__group h3 {
+    color: var(--text-strong);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+  }
+
+  .skills__items {
+    display: grid;
+    gap: var(--space-3xs);
+  }
+
+  /* Logos des outils : une grille de tuiles avec leur nom. */
+  .skills__tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+    gap: var(--space-s) var(--space-2xs);
+    margin-block-start: var(--space-xs);
+  }
+
+  .languages {
+    display: grid;
+    gap: var(--space-2xs);
+  }
+
+  .languages div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-xs);
+  }
+
+  .languages dt {
+    color: var(--text-strong);
+  }
+
+  .languages dd {
+    color: var(--text-muted);
+  }
+
+  /* Années une sur deux sur un axe étroit. */
+  @container window (max-width: 30rem) {
+    .timeline__year:nth-child(even) {
+      color: transparent;
+    }
+  }
+
+  /* Fenêtre assez large : étiquette à gauche, alignée à droite, comme dans Contacts. */
+  @container window (min-width: 40rem) {
+    .field {
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      gap: var(--space-l);
+    }
+
+    .field__label {
+      padding-block-start: 0.2em;
+      text-align: end;
+    }
+
+    .skills {
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    }
+  }
+
+  /* Fenêtre large : les trois groupes de compétences côte à côte. */
+  @container window (min-width: 54rem) {
+    .skills {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: start;
+    }
+  }
+</style>

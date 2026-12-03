@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Tuile d'appli sombre (vert profond -> noir vert) avec le monogramme LG « Tangente » en
+       chlorophylle. Couleurs reprises de `src/styles/tokens.css` (leaf-900, graphite-950, leaf-400). -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2=".4" y2="1">
+      <stop offset="0" stop-color="#0f3b22"/>
+      <stop offset="1" stop-color="#0b100d"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="7.5" fill="url(#tile)"/>
+  <rect x=".5" y=".5" width="31" height="31" rx="7" fill="none" stroke="#52e58a" stroke-opacity=".22"/>
+  <g transform="translate(5 5) scale(.22)" fill="none" stroke="#52e58a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 14 V84 H84"/>
+    <path d="M74.4 31.6 A26 26 0 1 0 82 50 H60"/>
+  </g>
+</svg>

@@ -1,0 +1,55 @@
+---
+/**
+ * Contenu d'un avatar de Lucas (À propos de Lucas, écran de verrouillage, Messages) : sa photo
+ * (champ `photo` de `content/about/`) ou, sans photo, ses initiales. Décoratif : le nom est
+ * toujours écrit à côté. Le conteneur (rond, taille) est celui du composant parent.
+ */
+import { Picture } from 'astro:assets';
+import { getAbout } from '@/data/about';
+import { PROFILE } from '@/data/profile';
+import { toLocale } from '@/i18n/utils';
+
+interface Props {
+  /** Taille d'affichage (attribut `sizes`), par exemple `4rem`. */
+  size: string;
+  /** `eager` pour un avatar visible dès l'affichage (écran de verrouillage). */
+  loading?: 'eager' | 'lazy';
+}
+
+const { size, loading = 'lazy' } = Astro.props;
+const { photo } = (await getAbout(toLocale(Astro.currentLocale))).data;
+const initials = PROFILE.name
+  .split(' ')
+  .map((part) => part.charAt(0))
+  .join('');
+---
+
+{photo ? (
+  <Picture
+    class="profile-photo"
+    src={photo}
+    alt=""
+    formats={['avif', 'webp']}
+    widths={[128, 256, 384]}
+    sizes={size}
+    loading={loading}
+  />
+) : (
+  initials
+)}
+
+<style>
+  @layer components {
+    .profile-photo,
+    :global(picture:has(> .profile-photo)) {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+
+    .profile-photo {
+      object-fit: cover;
+      border-radius: inherit;
+    }
+  }
+</style>

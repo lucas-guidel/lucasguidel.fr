@@ -1,0 +1,296 @@
+---
+/**
+ * Appli Liane, le petit jeu du bureau : une liane pousse case par case et grandit en cueillant
+ * des feuilles ; elle perd si elle se mord ou sort du cadre. Dessin sur un canvas, aux couleurs de
+ * l'accent (`--matter-*`). Logique dans `scripts/vine.ts`. Clavier (flèches, ZQSD / WASD, Espace),
+ * glisser du doigt et croix directionnelle sur écran tactile. Sans JS : un message.
+ */
+import ArrowDown from '@lucide/astro/icons/arrow-down';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+import PageTitle from '@/components/PageTitle.astro';
+import Window from '@/components/Window.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getTranslator, toLocale } from '@/i18n/utils';
+
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const title = t('nav.vine');
+const PAD = [
+  { dir: 'up', Icon: ArrowUp },
+  { dir: 'left', Icon: ArrowLeft },
+  { dir: 'right', Icon: ArrowRight },
+  { dir: 'down', Icon: ArrowDown },
+] as const;
+---
+
+<BaseLayout route="vine" title={`${title} | Lucas Guidel`} description={t('vine.description')}>
+  <Window title={title} app="vine">
+    <div
+      class="vine"
+      data-vine
+      data-msg-start={t('vine.intro')}
+      data-msg-paused={t('vine.paused')}
+      data-msg-over={t('vine.over')}
+      data-msg-result={t('vine.result')}
+      data-msg-result-one={t('vine.result.one')}
+      data-msg-best={t('vine.newBest')}
+      data-label-start={t('vine.start')}
+      data-label-resume={t('vine.resume')}
+      data-label-restart={t('vine.restart')}
+    >
+      <header class="vine__head">
+        <PageTitle size="compact">{title}</PageTitle>
+        <dl class="vine__scores">
+          <div class="vine__score">
+            <dt>{t('vine.score')}</dt>
+            <dd data-vine-score>0</dd>
+          </div>
+          <div class="vine__score">
+            <dt>{t('vine.best')}</dt>
+            <dd data-vine-best>0</dd>
+          </div>
+        </dl>
+      </header>
+
+      <div class="vine__stage">
+        <div class="vine__board" data-vine-board>
+          <canvas
+            class="vine__canvas"
+            role="img"
+            aria-label={t('vine.board')}
+            data-vine-canvas
+          ></canvas>
+          <div class="vine__overlay" data-vine-overlay>
+            <p class="vine__message" data-vine-message>
+              {t('vine.intro')}
+            </p>
+            <p class="vine__nojs" data-vine-nojs>
+              {t('vine.nojs')}
+            </p>
+            <button class="vine__play" type="button" data-vine-play hidden>
+              {t('vine.start')}
+            </button>
+          </div>
+        </div>
+
+        <p class="vine__help">
+          <span class="vine__help-keys">{t('vine.keys')}</span>
+          <span class="vine__help-touch">{t('vine.touch')}</span>
+        </p>
+
+        <div class="vine__pad" role="group" aria-label={t('vine.controls')} data-vine-pad hidden>
+          {PAD.map(({ dir, Icon }) => (
+            <button
+              class="vine__pad-button"
+              type="button"
+              data-vine-dir={dir}
+              aria-label={t(`vine.${dir}`)}
+            >
+              <Icon aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <p class="sr-only" role="status" data-vine-status></p>
+    </div>
+  </Window>
+</BaseLayout>
+
+<script>
+  import '@/scripts/vine';
+</script>
+
+<style>
+  .vine {
+    display: grid;
+    align-content: start;
+    gap: var(--space-m);
+    min-block-size: 100%;
+    padding: var(--space-l) var(--gutter) var(--space-xl);
+  }
+
+  .vine__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-s);
+  }
+
+  .vine__scores {
+    display: flex;
+    gap: var(--space-m);
+  }
+
+  .vine__score {
+    display: grid;
+    justify-items: end;
+  }
+
+  .vine__score dt {
+    color: var(--text-muted);
+    font-family: var(--font-heading);
+    font-size: var(--text-xs);
+  }
+
+  .vine__score dd {
+    color: var(--text-strong);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .vine__stage {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-s);
+  }
+
+  /* Plateau carré : tient dans la fenêtre en largeur comme en hauteur (barre de menus, dock,
+     titre et aide déduits). */
+  .vine__board {
+    position: relative;
+    inline-size: min(100%, 34rem, max(16rem, 100dvh - 24rem));
+    aspect-ratio: 1;
+    border-radius: var(--radius-control);
+    background-color: var(--surface-raised);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      var(--shadow-raised);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .vine__board:focus-visible {
+    outline: var(--focus-width) solid var(--focus-color);
+    outline-offset: var(--focus-offset);
+  }
+
+  .vine__canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .vine__overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-s);
+    padding: var(--space-l);
+    background-color: color-mix(in srgb, var(--surface-content-opaque) 72%, transparent);
+    text-align: center;
+  }
+
+  .vine__overlay[hidden] {
+    display: none;
+  }
+
+  .vine__message {
+    max-inline-size: 22rem;
+    color: var(--text-strong);
+    line-height: var(--leading-body);
+    white-space: pre-line;
+  }
+
+  .vine__nojs {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .vine__nojs[hidden],
+  .vine__play[hidden],
+  .vine__pad[hidden] {
+    display: none;
+  }
+
+  /* Action principale : pleine, en accent. */
+  .vine__play {
+    min-block-size: var(--target-min);
+    padding: 0 var(--space-l);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--button-accent);
+    box-shadow: var(--button-accent-shadow);
+    color: var(--text-on-accent);
+    font-weight: var(--weight-semibold);
+  }
+
+  .vine__play:hover {
+    background: var(--button-accent-hover);
+  }
+
+  .vine__help {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+
+  .vine__help-touch {
+    display: none;
+  }
+
+  /* Croix directionnelle (écran tactile) : haut, puis gauche et droite, puis bas. */
+  .vine__pad {
+    display: grid;
+    grid-template-columns: repeat(3, var(--target-min));
+    grid-template-rows: repeat(3, var(--target-min));
+    gap: var(--space-3xs);
+  }
+
+  .vine__pad-button {
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--button-glass);
+    box-shadow: var(--button-glass-shadow);
+    color: var(--text-strong);
+    touch-action: manipulation;
+  }
+
+  .vine__pad-button:active {
+    background: var(--button-glass-hover);
+  }
+
+  .vine__pad-button :global(svg) {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+
+  .vine__pad-button[data-vine-dir='up'] {
+    grid-area: 1 / 2;
+  }
+
+  .vine__pad-button[data-vine-dir='left'] {
+    grid-area: 2 / 1;
+  }
+
+  .vine__pad-button[data-vine-dir='right'] {
+    grid-area: 2 / 3;
+  }
+
+  .vine__pad-button[data-vine-dir='down'] {
+    grid-area: 3 / 2;
+  }
+
+  @media (pointer: coarse) {
+    .vine__help-keys {
+      display: none;
+    }
+
+    .vine__help-touch {
+      display: inline;
+    }
+
+    .vine__board {
+      inline-size: min(100%, 34rem, max(14rem, 100dvh - 26rem));
+    }
+  }
+</style>

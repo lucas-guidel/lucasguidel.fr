@@ -1,0 +1,440 @@
+---
+/**
+ * Appli Projets, façon gestionnaire de fichiers : une barre latérale de filtres (vraies données :
+ * à la une, catégorie, année de début) et un dossier par projet. Ouvrir un dossier affiche l'étude de cas
+ * dans la même fenêtre. Sans JS, les filtres sont masqués et tous les projets restent visibles.
+ */
+import Briefcase from '@lucide/astro/icons/briefcase';
+import Calendar from '@lucide/astro/icons/calendar';
+import Folder from '@lucide/astro/icons/folder';
+import GraduationCap from '@lucide/astro/icons/graduation-cap';
+import Sparkles from '@lucide/astro/icons/sparkles';
+import Star from '@lucide/astro/icons/star';
+import PageTitle from '@/components/PageTitle.astro';
+import ProjectCover from '@/components/ProjectCover.astro';
+import Window from '@/components/Window.astro';
+import { getProjects, projectPath, projectSlug } from '@/data/projects';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getTranslator, toLocale } from '@/i18n/utils';
+
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const projects = await getProjects(locale);
+const title = t('page.projects.title');
+
+const yearOf = (start: string): string => start.slice(0, 4);
+const years = [...new Set(projects.map(({ data }) => yearOf(data.start)))].sort().reverse();
+const hasFeatured = projects.some(({ data }) => data.featured);
+/** Les trois catégories restent toujours proposées, même vides (un message le dit). */
+const CATEGORIES = [
+  { id: 'university', label: 'category.university', Icon: GraduationCap },
+  { id: 'professional', label: 'category.professional', Icon: Briefcase },
+  { id: 'personal', label: 'category.personal', Icon: Sparkles },
+] as const;
+const count = (n: number): string =>
+  t(n === 1 ? 'finder.count.one' : 'finder.count.other').replace('{n}', String(n));
+---
+
+<BaseLayout route="projects" title={`${title} | Lucas Guidel`} description={t('projects.lead')}>
+  <Window title={title} app="projects">
+    <p
+      slot="toolbar"
+      class="finder-count"
+      role="status"
+      data-finder-count
+      data-count-one={t('finder.count.one')}
+      data-count-other={t('finder.count.other')}
+    >
+      {count(projects.length)}
+    </p>
+
+    <div class="finder" data-finder>
+      <nav class="finder__sidebar" aria-label={t('finder.filters')} data-finder-filters hidden>
+        <ul class="finder__filters" role="list">
+          <li>
+            <button class="finder__filter" type="button" aria-pressed="true" data-filter="all">
+              <Folder aria-hidden="true" />
+              {t('finder.all')}
+            </button>
+          </li>
+          {hasFeatured && (
+            <li>
+              <button
+                class="finder__filter"
+                type="button"
+                aria-pressed="false"
+                data-filter="featured"
+              >
+                <Star aria-hidden="true" />
+                {t('finder.featured')}
+              </button>
+            </li>
+          )}
+        </ul>
+        <p class="finder__group" id="finder-categories">
+          {t('finder.categories')}
+        </p>
+        <ul class="finder__filters" role="list" aria-labelledby="finder-categories">
+          {CATEGORIES.map(({ id, label, Icon }) => (
+            <li>
+              <button
+                class="finder__filter"
+                type="button"
+                aria-pressed="false"
+                data-filter={`category:${id}`}
+              >
+                <Icon aria-hidden="true" />
+                {t(label)}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {years.length > 1 && (
+          <>
+            <p class="finder__group" id="finder-years">
+              {t('finder.years')}
+            </p>
+            <ul class="finder__filters" role="list" aria-labelledby="finder-years">
+              {years.map((year) => (
+                <li>
+                  <button
+                    class="finder__filter"
+                    type="button"
+                    aria-pressed="false"
+                    data-filter={`year:${year}`}
+                  >
+                    <Calendar aria-hidden="true" />
+                    {year}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </nav>
+
+      <div class="finder__main">
+        <header class="finder__head">
+          <PageTitle size="compact">{title}</PageTitle>
+          <p class="finder__lead">{t('projects.lead')}</p>
+        </header>
+
+        <ul class="finder__grid" role="list">
+          {projects.map((project) => (
+            <li
+              data-project
+              data-year={yearOf(project.data.start)}
+              data-category={project.data.category}
+              data-featured={project.data.featured || undefined}
+            >
+              <a class="folder" href={projectPath(projectSlug(project), locale)}>
+                <span class="folder__icon" aria-hidden="true">
+                  <span class="folder__back" />
+                  <span class="folder__paper">
+                    <ProjectCover
+                      cover={project.data.cover}
+                      variant={project.data.order}
+                      sizes="10rem"
+                      decorative
+                    />
+                  </span>
+                  <span class="folder__front" />
+                </span>
+                <span class="folder__name">{project.data.title}</span>
+                <span class="folder__meta">
+                  {project.data.role}
+                  {project.data.template && (
+                    <>
+                      {' '}
+                      <span class="folder__badge">{t('project.template')}</span>
+                    </>
+                  )}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="finder__empty" data-finder-empty hidden>
+          {t('finder.empty')}
+        </p>
+      </div>
+    </div>
+  </Window>
+</BaseLayout>
+
+<script>
+  import '@/scripts/finder';
+</script>
+
+<style>
+  .finder__empty {
+    padding-block: var(--space-xl);
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .finder__empty[hidden] {
+    display: none;
+  }
+
+  .finder-count {
+    margin-inline-start: auto;
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .finder {
+    display: grid;
+    min-block-size: 100%;
+  }
+
+  /* ---------- Barre latérale ---------- */
+  .finder__sidebar {
+    display: flex;
+    gap: var(--space-2xs);
+    padding: var(--space-s) var(--gutter) 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .finder__sidebar[hidden] {
+    display: none;
+  }
+
+  .finder__filters {
+    display: flex;
+    gap: var(--space-2xs);
+  }
+
+  /* Mobile : le titre de groupe disparaît, les années suivent dans la même rangée. */
+  .finder__group {
+    display: none;
+  }
+
+  .finder__filter {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-block-size: var(--target-min);
+    padding-inline: var(--space-s);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-raised);
+    color: var(--text-body);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .finder__filter :global(svg) {
+    inline-size: 1rem;
+    block-size: 1rem;
+    color: var(--accent);
+  }
+
+  .finder__filter:hover {
+    background-color: var(--glass-tint-clear-hover);
+  }
+
+  /* Filtre choisi : bouton en verre en relief ; l'icône garde sa couleur d'accent. */
+  .finder__filter[aria-pressed='true'] {
+    background: var(--button-glass-hover);
+    box-shadow: var(--button-glass-shadow);
+    color: var(--text-strong);
+  }
+
+  /* ---------- Contenu ---------- */
+  .finder__main {
+    display: grid;
+    align-content: start;
+    gap: var(--space-l);
+    padding: var(--space-l) var(--gutter) var(--space-xl);
+  }
+
+  .finder__head {
+    display: grid;
+    gap: var(--space-2xs);
+  }
+
+  .finder__lead {
+    max-inline-size: var(--measure);
+    color: var(--text-muted);
+  }
+
+  .finder__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--space-l) var(--space-m);
+  }
+
+  .finder__grid > [hidden] {
+    display: none;
+  }
+
+  /* ---------- Dossier ---------- */
+  .folder {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3xs);
+    padding: var(--space-2xs);
+    border-radius: var(--radius-control);
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .folder:hover,
+  .folder:focus-visible {
+    background-color: var(--surface-raised);
+  }
+
+  .folder__icon {
+    position: relative;
+    display: block;
+    inline-size: min(100%, 8.5rem);
+    aspect-ratio: 5 / 4;
+    margin-block-end: var(--space-2xs);
+  }
+
+  /* Dos du dossier, avec son onglet. */
+  .folder__back {
+    position: absolute;
+    inset: 8% 0 0;
+    border-radius: 8% / 10%;
+    background: linear-gradient(180deg, var(--matter-400), var(--matter-600));
+  }
+
+  .folder__back::before {
+    content: '';
+    position: absolute;
+    inset: -8% auto auto 0;
+    inline-size: 42%;
+    block-size: 16%;
+    border-radius: 18% 18% 0 0 / 50% 50% 0 0;
+    background-color: var(--matter-400);
+  }
+
+  /* La couverture du projet, rangée dans le dossier : elle en sort au survol. */
+  .folder__paper {
+    position: absolute;
+    inset: 14% 8% 22%;
+    overflow: hidden;
+    border-radius: 6%;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+    transition:
+      translate var(--dur-spring) var(--ease-spring),
+      rotate var(--dur-spring) var(--ease-spring);
+  }
+
+  .folder__paper :global(.cover) {
+    block-size: 100%;
+    aspect-ratio: auto;
+  }
+
+  /* Face avant, translucide : on devine la couverture derrière. */
+  .folder__front {
+    position: absolute;
+    inset: 36% 0 0;
+    border-radius: 6% / 9%;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--matter-300) 92%, transparent),
+      color-mix(in srgb, var(--matter-600) 95%, transparent)
+    );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      0 6px 14px -6px rgb(0 0 0 / 0.6);
+  }
+
+  .folder:hover .folder__paper,
+  .folder:focus-visible .folder__paper {
+    translate: 0 -24%;
+    rotate: -4deg;
+  }
+
+  .folder__name {
+    font-family: var(--font-display);
+    display: -webkit-box;
+    max-inline-size: 100%;
+    color: var(--text-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-ui);
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .folder__meta {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-ui);
+  }
+
+  .folder__badge {
+    color: var(--accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .folder__paper {
+      transition: none;
+    }
+
+    .folder:hover .folder__paper,
+    .folder:focus-visible .folder__paper {
+      translate: 0 -8%;
+      rotate: none;
+    }
+  }
+
+  /* ---------- Fenêtre assez large : la barre latérale de Finder ---------- */
+  @container window (min-width: 44rem) {
+    .finder {
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+
+    .finder__sidebar {
+      position: sticky;
+      inset-block-start: 0;
+      align-self: start;
+      flex-direction: column;
+      gap: var(--space-3xs);
+      min-block-size: 100%;
+      padding: var(--space-s) var(--space-xs);
+      overflow: visible;
+      border-inline-end: 1px solid var(--line);
+      background-color: var(--surface-raised);
+    }
+
+    .finder__filters {
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .finder__group {
+      display: block;
+      padding: var(--space-s) var(--space-2xs) var(--space-3xs);
+      color: var(--text-muted);
+      font-family: var(--font-heading);
+      font-size: var(--text-2xs);
+      font-weight: var(--weight-semibold);
+    }
+
+    .finder__filter {
+      inline-size: 100%;
+      min-block-size: 1.75rem;
+      padding-inline: var(--space-2xs);
+      border-radius: var(--radius-control);
+      background-color: transparent;
+      font-size: var(--text-xs);
+    }
+
+    .finder__main {
+      padding: var(--space-l) var(--space-l) var(--space-xl);
+    }
+
+    .finder__grid {
+      grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    }
+  }
+</style>

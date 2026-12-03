@@ -1,0 +1,135 @@
+---
+import { Font } from 'astro:assets';
+import AboutLucas from '@/components/AboutLucas.astro';
+import Dock from '@/components/Dock.astro';
+import HomeScreen from '@/components/HomeScreen.astro';
+import LockScreen from '@/components/LockScreen.astro';
+import MenuBar from '@/components/MenuBar.astro';
+import Notifications from '@/components/Notifications.astro';
+import PreferencesBoot from '@/components/PreferencesBoot.astro';
+import Spotlight from '@/components/Spotlight.astro';
+import Wallpaper from '@/components/Wallpaper.astro';
+import type { WindowAppId } from '@/data/apps';
+import { LOCALES, DEFAULT_LOCALE, OG_LOCALES, type Locale } from '@/i18n/locales';
+import { ROUTES } from '@/i18n/routes';
+import { getTranslator, toLocale } from '@/i18n/utils';
+import { MAIN_CONTENT_ID } from '@/layouts/landmarks';
+import '@/styles/global.css';
+import { LAYER_ORDER } from '@/styles/layer-order';
+
+interface Props {
+  /** Rubrique de la page : son appli est marquée ouverte dans le dock. Absent pour une page interne. */
+  route?: 'home' | WindowAppId;
+  /** Chemin de cette page dans chaque langue. Par défaut, celui de la rubrique. */
+  paths?: Partial<Record<Locale, string>>;
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  /** Image de partage propre à la page (chemin du site). Par défaut, l'image générale de la langue. */
+  ogImage?: string | undefined;
+}
+
+const { route, paths, title, description, noindex = false, ogImage } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+
+const windowApp: WindowAppId | undefined = route === 'home' ? undefined : route;
+const appName = windowApp ? t(`nav.${windowApp}`) : t('desktop.name');
+
+const pageTitle = title ?? t('meta.title');
+const pageDescription = description ?? t('meta.description');
+// Image de partage générée par `npm run og` (tools/generate-og.mjs), 1200 x 630.
+const shareImage = new URL(ogImage ?? `/og/${locale}.png`, Astro.site);
+
+// canonical + hreflang : seulement pour une page publique qui existe dans la langue courante.
+const localized: Partial<Record<Locale, string>> | undefined =
+  paths ?? (route ? ROUTES[route] : undefined);
+const ownPath = localized?.[locale];
+const defaultPath = localized?.[DEFAULT_LOCALE];
+const seo = ownPath
+  ? {
+      canonical: new URL(ownPath, Astro.site),
+      alternates: LOCALES.flatMap((alternate) => {
+        const path = localized?.[alternate];
+        return path ? [{ hreflang: alternate, href: new URL(path, Astro.site) }] : [];
+      }),
+      defaultAlternate: defaultPath ? new URL(defaultPath, Astro.site) : undefined,
+    }
+  : undefined;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Ordre des couches CSS, avant toute feuille (voir `styles/layer-order.ts`). -->
+    <style is:inline set:html={LAYER_ORDER} />
+    <PreferencesBoot lockable={route === 'home'} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {seo && (
+      <>
+        <link rel="canonical" href={seo.canonical} />
+        {seo.alternates.map(({ hreflang, href }) => (
+          <link rel="alternate" hreflang={hreflang} href={href} />
+        ))}
+        {seo.defaultAlternate && (
+          <link rel="alternate" hreflang="x-default" href={seo.defaultAlternate} />
+        )}
+      </>
+    )}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lucas Guidel" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    {seo && <meta property="og:url" content={seo.canonical} />}
+    <meta property="og:locale" content={OG_LOCALES[locale]} />
+    {seo?.alternates
+      .filter(({ hreflang }) => hreflang !== locale)
+      .map(({ hreflang }) => (
+        <meta property="og:locale:alternate" content={OG_LOCALES[hreflang]} />
+      ))}
+    <meta property="og:image" content={shareImage} />
+    {!ogImage && (
+      <>
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+      </>
+    )}
+    <meta property="og:image:alt" content={t('meta.ogImageAlt')} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <Font cssVariable="--font-geist" preload />
+    <Font cssVariable="--font-geist-mono" />
+    <Font cssVariable="--font-fraunces" />
+    <Font cssVariable="--font-bricolage" />
+    <Font cssVariable="--font-nunito" />
+  </head>
+  <!-- `data-paths` : chemin de la page dans chaque langue, lu par le gestionnaire de fenêtres
+       (lien de langue, restauration de la session). -->
+  <body data-paths={JSON.stringify(localized ?? {})} data-desktop-title={t('meta.title')}>
+    <Wallpaper />
+    <MenuBar appName={appName} paths={localized} />
+    <!-- Fenêtres d'abord : le lien d'évitement mène à l'appli ouverte, puis au bureau. -->
+    <main class="desktop" id={MAIN_CONTENT_ID}>
+      <div class="desktop__windows" data-windows>
+        <slot />
+      </div>
+      <HomeScreen isHome={route === 'home'} />
+    </main>
+    <Dock current={windowApp} />
+    <Notifications />
+    <Spotlight />
+    <AboutLucas />
+    <LockScreen />
+    <script>
+      import '@/scripts/app';
+    </script>
+  </body>
+</html>

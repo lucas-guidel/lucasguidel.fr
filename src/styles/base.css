@@ -1,0 +1,73 @@
+html {
+  color-scheme: dark;
+  background-color: var(--surface-wallpaper);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Accessibilité > Taille du texte : tout le site est en rem, il s'agrandit d'un bloc. */
+html[data-text-size='large'] {
+  font-size: 112.5%;
+}
+
+html[data-text-size='larger'] {
+  font-size: 125%;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+/* Bureau (>= 1024 px) : l'écran ne défile pas, le contenu défile dans les fenêtres. */
+@media (min-width: 64rem) {
+  body {
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
+
+h1,
+h2,
+h3 {
+  color: var(--text-strong);
+  font-family: var(--font-heading);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+}
+
+h1 {
+  font-family: var(--font-display);
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+::selection {
+  background-color: var(--accent-strong);
+  color: var(--text-on-accent);
+}

@@ -1,0 +1,130 @@
+---
+/**
+ * Fond d'écran du bureau, choisi dans Réglages (`data-wallpaper` sur `<html>`) :
+ * - « Photo » : la photo choisie (`data-wallpaper-photo` sur `<html>`) ;
+ * - « Carrousel » : les photos en fondu enchaîné, ordre aléatoire (`scripts/desktop/wallpaper.ts`).
+ *   Sur mobile, photo fixe (la choisie) : moins de données, pas de mouvement sous l'écran d'accueil ;
+ * - « Nuit », « Aube » : dégradés des tokens `--wallpaper-*`.
+ * Seules les photos marquées (affichée, précédente, suivante) sont affichées, donc chargées
+ * (`loading="lazy"` + `display: none`) ; une photo marquée passe en `eager`, la première en
+ * priorité haute. Sans JS : la première photo.
+ */
+import { Picture } from 'astro:assets';
+import { WALLPAPER_PHOTOS } from '@/data/wallpaper';
+import { trustedInlineScript } from '@/layouts/inline-script';
+
+/**
+ * Taille d'affichage pour `object-fit: cover` d'une photo 16:9 : la largeur de l'écran, ou sa
+ * hauteur x 16/9 si l'écran est plus haut (téléphone en portrait). Sans cela, le navigateur
+ * charge une version calée sur la largeur, étirée en hauteur, donc floue.
+ */
+const COVER_SIZES = 'max(100vw, 178vh)';
+
+/** Photo du premier affichage, marquée avant qu'il ait lieu (empreinte déclarée à la CSP). */
+const firstPhotoScript = trustedInlineScript(
+  Astro,
+  `(function () {
+  var root = document.documentElement;
+  var photos = document.querySelectorAll('[data-wallpaper-image]');
+  if (photos.length === 0) return;
+  var index = 0;
+  var desktop = matchMedia('(min-width: 64rem)').matches;
+  if (root.dataset.wallpaper === 'carousel' && desktop) {
+    index = Math.floor(Math.random() * photos.length);
+  } else {
+    for (var i = 0; i < photos.length; i += 1) {
+      if (photos[i].getAttribute('data-photo-id') === root.dataset.wallpaperPhoto) index = i;
+    }
+  }
+  photos[index].setAttribute('data-current', '');
+  // Image principale de l'écran : chargée tout de suite, en priorité.
+  var image = photos[index].querySelector('img');
+  if (image) {
+    image.loading = 'eager';
+    image.fetchPriority = 'high';
+  }
+})();`,
+);
+---
+
+<div class="wallpaper" aria-hidden="true">
+  {WALLPAPER_PHOTOS.map(({ id, image }) => (
+    <Picture
+      src={image}
+      formats={['avif', 'webp']}
+      layout="full-width"
+      fit="cover"
+      quality="high"
+      sizes={COVER_SIZES}
+      alt=""
+      loading="lazy"
+      pictureAttributes={{
+        class: 'wallpaper__photo',
+        'data-wallpaper-image': '',
+        'data-photo-id': id,
+      }}
+    />
+  ))}
+</div>
+
+<!-- Photo du premier affichage, posée avant qu'il ait lieu : la choisie, ou une au hasard pour le
+     carrousel. La suite (défilement, changements de réglage) est dans `scripts/desktop/wallpaper.ts`. -->
+<script is:inline set:html={firstPhotoScript} />
+<style>
+  @layer components {
+    .wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: var(--z-wallpaper);
+      background: var(--wallpaper-night);
+      background-color: var(--surface-wallpaper);
+    }
+
+    .wallpaper :global(.wallpaper__photo) {
+      position: absolute;
+      inset: 0;
+      display: none;
+    }
+
+    .wallpaper :global(img) {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    :global(:root[data-wallpaper='dawn']) .wallpaper {
+      background: var(--wallpaper-dawn);
+    }
+
+    /* Sans JS (aucun réglage posé) : la première photo. */
+    :global(:root:not([data-wallpaper])) .wallpaper :global(.wallpaper__photo:first-child) {
+      display: block;
+    }
+
+    :global(:root:is([data-wallpaper='photo'], [data-wallpaper='carousel']))
+      .wallpaper
+      :global(.wallpaper__photo:is([data-current], [data-previous], [data-next])) {
+      display: block;
+    }
+
+    /* Carrousel : la suivante attend, transparente ; l'arrivante se fond par-dessus la précédente. */
+    :global(:root[data-wallpaper='carousel']) .wallpaper :global(.wallpaper__photo[data-next]) {
+      opacity: 0;
+    }
+
+    :global(:root[data-wallpaper='carousel']) .wallpaper :global(.wallpaper__photo[data-current]) {
+      z-index: 1;
+      transition: opacity var(--wallpaper-crossfade) var(--ease-in-out);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wallpaper :global(.wallpaper__photo) {
+        transition: none;
+      }
+    }
+
+    :global(:root[data-quality='lite']) .wallpaper :global(.wallpaper__photo) {
+      transition: none;
+    }
+  }
+</style>

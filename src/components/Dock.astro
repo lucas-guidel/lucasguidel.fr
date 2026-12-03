@@ -1,0 +1,251 @@
+---
+/**
+ * Dock : navigation principale. Chaque icône est un vrai lien (le site marche sans JS). Sur
+ * ordinateur, on réordonne les icônes en les glissant (`scripts/desktop/dock-order.ts`).
+ * Bureau : libellé en infobulle au survol et au focus, profils externes après un séparateur.
+ * Mobile : libellé sous l'icône ; les profils externes sont sur l'écran d'accueil.
+ */
+import AppBadge from '@/components/AppBadge.astro';
+import AppIcon from '@/components/AppIcon.astro';
+import { externalApps, siteApps, type AppId } from '@/data/apps';
+import { getTranslator, toLocale } from '@/i18n/utils';
+
+interface Props {
+  /** Appli dont la fenêtre est ouverte. */
+  current?: AppId | undefined;
+}
+
+const { current } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const apps = siteApps(locale);
+const links = externalApps();
+---
+
+<nav class="dock glass" aria-label={t('dock.label')}>
+  <ul class="dock__list" role="list">
+    {apps.map((app) => (
+      <li
+        class:list={['dock__item', !app.mobileDock && 'dock__item--desktop']}
+        data-dock-item={app.id}
+        data-dock-group="apps"
+      >
+        <a
+          class="dock__app"
+          href={app.href}
+          draggable="false"
+          aria-current={app.id === current ? 'page' : undefined}
+          data-open={app.id === current || undefined}
+          data-dock-app={app.download ? undefined : app.id}
+          download={app.download || undefined}
+        >
+          <AppIcon app={app.id} />
+          {app.id === 'messages' && <AppBadge app="messages" />}
+          <span class="dock__label">{t(app.label)}</span>
+        </a>
+      </li>
+    ))}
+    {links.length > 0 && <li class="dock__separator dock__item--desktop" aria-hidden="true" />}
+    {links.map((app) => (
+      <li class="dock__item dock__item--desktop" data-dock-item={app.id} data-dock-group="links">
+        <a
+          class="dock__app"
+          href={app.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          draggable="false"
+        >
+          <AppIcon app={app.id} />
+          <span class="dock__label">
+            {t(app.label)}
+            <span class="sr-only"> {t('app.newTab')}</span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<style>
+  @layer components {
+    .dock {
+      position: fixed;
+      z-index: var(--z-dock);
+      inset-inline: var(--space-xs);
+      inset-block-end: calc(var(--space-xs) + env(safe-area-inset-bottom));
+      padding: var(--space-xs) var(--space-2xs) var(--space-2xs);
+      border-radius: calc(var(--radius-dock) + var(--space-2xs));
+    }
+
+    .dock__list {
+      display: flex;
+      justify-content: space-around;
+      gap: var(--dock-gap);
+    }
+
+    .dock__item--desktop {
+      display: none;
+    }
+
+    .dock__app {
+      position: relative;
+      display: grid;
+      justify-items: center;
+      gap: var(--space-3xs);
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .dock__app :global(.app-icon) {
+      transition: scale var(--dur-base) var(--ease-spring-soft);
+    }
+
+    .dock__app:active :global(.app-icon) {
+      scale: 0.92;
+    }
+
+    .dock__app:focus-visible {
+      outline: none;
+    }
+
+    .dock__app:focus-visible :global(.app-icon) {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
+
+    .dock__label {
+      color: var(--text-strong);
+      font-size: var(--text-2xs);
+      font-weight: var(--weight-medium);
+      line-height: var(--leading-ui);
+      text-shadow: var(--text-shadow-desktop);
+    }
+
+    /* Appli ouverte (au premier plan ou non) : un point sous l'icône, comme sur le Mac. */
+    .dock__app[data-open]::after {
+      content: '';
+      position: absolute;
+      inset-block-end: calc(-1 * var(--space-2xs) + 1px);
+      inline-size: 4px;
+      block-size: 4px;
+      border-radius: var(--radius-pill);
+      background-color: var(--text-strong);
+    }
+
+    @media (min-width: 64rem) {
+      .dock {
+        inset-inline: 50% auto;
+        inset-block-end: var(--dock-offset);
+        translate: -50% 0;
+        padding: var(--dock-padding);
+        border-radius: var(--radius-dock);
+      }
+
+      .dock__list {
+        align-items: center;
+      }
+
+      .dock__item--desktop {
+        display: block;
+      }
+
+      .dock__separator {
+        align-self: stretch;
+        inline-size: 1px;
+        margin-block: var(--space-2xs);
+        background-color: var(--line);
+      }
+
+      /* Libellé en infobulle de verre au-dessus de l'icône. */
+      .dock__label {
+        position: absolute;
+        inset-block-end: calc(100% + var(--space-s));
+        inset-inline-start: 50%;
+        padding: var(--space-3xs) var(--space-xs);
+        border-radius: var(--radius-pill);
+        background-color: var(--glass-opaque);
+        box-shadow:
+          inset 0 0 0 1px var(--line),
+          var(--glass-shadow);
+        font-size: var(--text-xs);
+        text-shadow: none;
+        white-space: nowrap;
+        opacity: 0;
+        translate: -50% var(--space-3xs);
+        pointer-events: none;
+        transition:
+          opacity var(--dur-fast) var(--ease-out),
+          translate var(--dur-fast) var(--ease-out);
+      }
+
+      .dock__app:hover .dock__label,
+      .dock__app:focus-visible .dock__label {
+        opacity: 1;
+        translate: -50% 0;
+      }
+
+      /* L'icône survolée grossit, en restant dans le dock ; le ressort la ramène. */
+      .dock__app:hover :global(.app-icon),
+      .dock__app:focus-visible :global(.app-icon) {
+        scale: var(--dock-hover-scale);
+      }
+
+      .dock__app :global(.app-icon) {
+        transition: scale var(--dur-spring) var(--ease-spring);
+      }
+
+      .dock__app[data-open]::after {
+        inset-block-end: calc(-1 * var(--dock-padding) + 1px);
+      }
+    }
+
+    /* Une appli réclame l'attention (nouveau message) : son icône rebondit trois fois. */
+    @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+      .dock__app[data-bounce] :global(.app-icon) {
+        animation: dock-bounce var(--dur-bounce) var(--ease-out) 3;
+      }
+    }
+
+    /* Réordonner : l'icône glissée suit le pointeur, les autres s'écartent pour lui faire place. */
+    @media (min-width: 64rem) {
+      .dock__item {
+        translate: var(--dock-shift, 0) 0;
+        transition: translate var(--dur-base) var(--ease-out);
+      }
+
+      .dock__item[data-dragging] {
+        position: relative;
+        z-index: 1;
+        transition: none;
+      }
+
+      .dock__item[data-dragging] .dock__label {
+        opacity: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dock__item {
+        transition: none;
+      }
+    }
+
+    @keyframes dock-bounce {
+      40% {
+        translate: 0 calc(-1 * var(--dock-bounce-height));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dock__app :global(.app-icon),
+      .dock__label {
+        transition: none;
+      }
+
+      .dock__app:hover :global(.app-icon),
+      .dock__app:focus-visible :global(.app-icon) {
+        scale: none;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,233 @@
+---
+// Page interne de validation du système de design. Textes en dur volontairement : FR seulement, non indexée.
+import AppIcon from '@/components/AppIcon.astro';
+import Window from '@/components/Window.astro';
+import type { AppId } from '@/data/apps';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const SWATCHES = [
+  { token: '--color-black', name: 'Noir', role: 'Fond d’écran par défaut' },
+  { token: '--color-graphite-900', name: 'Graphite 900', role: 'Couche de contenu des fenêtres' },
+  { token: '--color-graphite-800', name: 'Graphite 800', role: 'Verre opaque (mode lite)' },
+  { token: '--color-white', name: 'Blanc', role: 'Titres, texte sur le verre' },
+  { token: '--color-graphite-200', name: 'Graphite 200', role: 'Texte courant' },
+  { token: '--color-graphite-300', name: 'Graphite 300', role: 'Texte secondaire' },
+  { token: '--color-graphite-400', name: 'Graphite 400', role: 'Texte d’exemple des champs' },
+  { token: '--color-sky-300', name: 'Bleu ciel 300', role: 'Accent, focus clavier, liens' },
+  { token: '--color-sky-400', name: 'Bleu ciel 400', role: 'Sélection, icônes' },
+  { token: '--color-blue-600', name: 'Bleu 600', role: 'Dégradés d’icônes' },
+  { token: '--color-blue-800', name: 'Bleu 800', role: 'Dégradés d’icônes' },
+] as const;
+
+const TYPE_SCALE = [
+  { token: '--text-display', sample: 'Lucas Guidel' },
+  { token: '--text-2xl', sample: 'Concevoir et coder' },
+  { token: '--text-xl', sample: 'Une étude de cas' },
+  { token: '--text-lg', sample: 'Contexte, rôle, démarche, résultat' },
+  { token: '--text-base', sample: 'Texte courant, lu dans une fenêtre.' },
+  { token: '--text-sm', sample: 'Texte des widgets et des formulaires.' },
+  { token: '--text-xs', sample: 'Barre de menus, titre de fenêtre, infobulles' },
+  { token: '--text-2xs', sample: 'Libellés des icônes sur mobile' },
+] as const;
+
+const ICONS: AppId[] = ['projects', 'about', 'contact', 'cv', 'linkedin', 'github'];
+---
+
+<BaseLayout title="Système de design" noindex>
+  <Window title="Système de design">
+    <div class="sg">
+      <header class="sg__intro">
+        <h1>Système de design</h1>
+        <p>
+          Page interne, non indexée et non liée. Elle valide les tokens et les matériaux de verre.
+          Pour juger le verre sur un fond qui n’est pas noir : ajouter <code>?wallpaper=test</code>à
+          l’adresse (dev seulement).
+        </p>
+      </header>
+
+      <section aria-labelledby="sg-palette">
+        <h2 id="sg-palette">Palette</h2>
+        <ul class="swatches" role="list">
+          {SWATCHES.map(({ token, name, role }) => (
+            <li class="swatch" data-swatch={token}>
+              <span class="swatch__chip" style={`--swatch: var(${token})`} />
+              <strong>{name}</strong>
+              <span class="swatch__meta">{role}</span>
+              <span class="swatch__meta">
+                <code>{token}</code> <span data-hex />
+              </span>
+              <span class="swatch__meta" data-contrast />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="sg-type">
+        <h2 id="sg-type">Typographie : Geist</h2>
+        <ul class="type-scale" role="list">
+          {TYPE_SCALE.map(({ token, sample }) => (
+            <li>
+              <code>{token}</code>
+              <span style={`font-size: var(${token})`}>{sample}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="sg__mono">Geist Mono : 2026-11-15 14:32, Ctrl K</p>
+      </section>
+
+      <section aria-labelledby="sg-glass">
+        <h2 id="sg-glass">Verre</h2>
+        <div class="glass-stage">
+          <div class="glass glass-sample">
+            <strong>Verre teinté</strong>
+            <span>Barre de menus, dock, widgets, chrome des fenêtres</span>
+          </div>
+          <div class="glass glass--clear glass-sample glass-sample--clear">
+            <strong>Verre clair</strong>
+            <span>Boutons, pastilles</span>
+          </div>
+          <div class="glass-sample glass-sample--content">
+            <strong>Couche de contenu</strong>
+            <span>Corps des fenêtres, lisible quel que soit le fond</span>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="sg-icons">
+        <h2 id="sg-icons">Icônes d’applis</h2>
+        <ul class="icons" role="list">
+          {ICONS.map((app) => (
+            <li>
+              <AppIcon app={app} />
+              <code>{app}</code>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  </Window>
+</BaseLayout>
+
+<script>
+  import { initStyleguide } from '@/scripts/styleguide';
+  initStyleguide();
+</script>
+
+<style>
+  .sg {
+    display: grid;
+    gap: var(--space-xl);
+    max-inline-size: 60rem;
+    padding: var(--space-l) var(--gutter) var(--space-2xl);
+  }
+
+  .sg h1 {
+    font-size: var(--text-2xl);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .sg h2 {
+    margin-block-end: var(--space-m);
+    font-size: var(--text-lg);
+  }
+
+  .sg__intro {
+    display: grid;
+    gap: var(--space-s);
+  }
+
+  .sg__intro p {
+    max-inline-size: var(--measure);
+  }
+
+  .sg code,
+  .sg__mono {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: var(--space-s);
+  }
+
+  .swatch {
+    display: grid;
+    gap: var(--space-3xs);
+    padding: var(--space-s);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-size: var(--text-sm);
+  }
+
+  .swatch__chip {
+    block-size: 3rem;
+    margin-block-end: var(--space-2xs);
+    border-radius: calc(var(--radius-control) - 4px);
+    background-color: var(--swatch);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .swatch__meta {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .type-scale {
+    display: grid;
+    gap: var(--space-s);
+  }
+
+  .type-scale li {
+    display: grid;
+    gap: var(--space-3xs);
+    color: var(--text-strong);
+    line-height: var(--leading-heading);
+  }
+
+  .glass-stage {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--space-m);
+    padding: var(--space-l);
+    border-radius: var(--radius-widget);
+    background:
+      radial-gradient(circle at 20% 30%, var(--color-sky-300), transparent 30%),
+      radial-gradient(circle at 80% 70%, var(--color-blue-600), transparent 35%),
+      var(--color-graphite-950);
+  }
+
+  .glass-sample {
+    display: grid;
+    gap: var(--space-3xs);
+    padding: var(--space-m);
+    border-radius: var(--radius-widget);
+    color: var(--text-strong);
+    font-size: var(--text-sm);
+  }
+
+  .glass-sample span {
+    color: var(--text-body);
+    font-size: var(--text-xs);
+  }
+
+  .glass-sample--content {
+    background-color: var(--surface-content);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-l);
+  }
+
+  .icons li {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+  }
+</style>

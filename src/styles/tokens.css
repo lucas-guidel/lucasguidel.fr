@@ -1,0 +1,641 @@
+/* Système de design « Bureau de verre », identité Lucas Guidel (noir et vert chlorophylle).
+   Toute valeur visuelle du site passe par ici. */
+:root {
+  /* ---------- Palette ---------- */
+  --color-black: #000000;
+  --color-white: #ffffff;
+  /* Graphites légèrement teintés de vert : les neutres de l'identité. */
+  --color-graphite-950: #0b100d;
+  --color-graphite-900: #121814;
+  --color-graphite-800: #1c231e;
+  --color-graphite-700: #29302b;
+  --color-graphite-500: #545d57;
+  --color-graphite-400: #87918a;
+  --color-graphite-300: #aeb8b1;
+  --color-graphite-200: #d6ddd8;
+  /* Chlorophylle : le vert de l'identité (400 = vert de marque). */
+  --color-leaf-200: #c2f5d3;
+  --color-leaf-300: #86eaab;
+  --color-leaf-400: #52e58a;
+  --color-leaf-500: #2fc96a;
+  --color-leaf-600: #1f9e50;
+  --color-leaf-700: #157a3e;
+  --color-leaf-800: #0f4f2a;
+  --color-leaf-900: #0f3b22;
+  --color-leaf-950: #07200f;
+  --color-sky-200: #c4e8ff;
+  --color-sky-300: #92d4ff;
+  --color-sky-400: #5ebcff;
+  --color-blue-600: #1f6fe0;
+  --color-blue-700: #1760cc;
+  --color-blue-800: #0d3a86;
+  /* Couleurs de marque (icônes du dock, fichiers du bureau) */
+  --color-linkedin: #0a66c2;
+  --color-linkedin-dark: #004182;
+  --color-pdf: #d93a2f;
+  /* Icônes Messages (vert franc) et Notes (jaune vif) */
+  --color-green-300: #6ee88a;
+  --color-green-600: #1fb14c;
+  --color-yellow-300: #ffe066;
+  --color-yellow-400: #ffc81f;
+
+  /* Teintes d'accent (Réglages) : une version claire pour le thème sombre, une foncée pour le
+     thème clair. Chacune tient 4,5:1 sur la couche de contenu de son thème. */
+  --color-mint-200: #b5f0d6;
+  --color-mint-300: #7ee2b8;
+  --color-mint-400: #3fcf94;
+  --color-mint-700: #0f7a4f;
+  --color-mint-800: #0a5c3b;
+  --color-lavender-200: #ddd4ff;
+  --color-lavender-300: #c4b5ff;
+  --color-lavender-400: #a08bff;
+  --color-lavender-700: #6447d6;
+  --color-lavender-800: #4f35b3;
+  --color-amber-200: #ffdca3;
+  --color-amber-300: #ffc46b;
+  --color-amber-400: #ffad33;
+  --color-amber-700: #9a5200;
+  --color-amber-800: #7a4100;
+  --color-rose-200: #ffc6da;
+  --color-rose-300: #ff9fc0;
+  --color-rose-400: #ff6f9f;
+  --color-rose-700: #bb2d66;
+  --color-rose-800: #962050;
+  --color-graphite-600: #39413b;
+  --color-graphite-100: #e9eeea;
+  --color-graphite-50: #f5f8f6;
+
+  /* Accent choisi : chlorophylle par défaut (voir les variantes `data-accent` plus bas). */
+  --accent-dark: var(--color-leaf-400);
+  --accent-dark-hover: var(--color-leaf-300);
+  --accent-dark-strong: var(--color-leaf-500);
+  --accent-light: var(--color-leaf-700);
+  --accent-light-hover: var(--color-leaf-800);
+  /* Matière : couleur des objets dessinés (tuiles d'applis, dossiers, bandeau du PDF, visuels de
+     remplacement, bulles de Messages). Suit l'accent choisi, chlorophylle par défaut. */
+  --matter-200: var(--color-leaf-200);
+  --matter-300: var(--color-leaf-300);
+  --matter-400: var(--color-leaf-400);
+  --matter-500: var(--color-leaf-500);
+  --matter-600: var(--color-leaf-600);
+  --matter-700: var(--color-leaf-700);
+  --matter-800: var(--color-leaf-800);
+
+  /* Couleur de l'horloge (Réglages) : celle du texte par défaut. */
+  --clock-dark: var(--color-white);
+  --clock-light: var(--color-graphite-950);
+
+  /* ---------- Rôles (thème sombre, par défaut) ---------- */
+  --surface-wallpaper: var(--color-black);
+  --text-strong: var(--color-white);
+  --text-body: var(--color-graphite-200);
+  --text-muted: var(--color-graphite-300);
+  --text-placeholder: var(--color-graphite-400);
+  --text-on-accent: var(--color-black);
+  --accent: var(--accent-dark);
+  --accent-hover: var(--accent-dark-hover);
+  --accent-strong: var(--accent-dark-strong);
+  --accent-wash: color-mix(in srgb, var(--accent) 16%, transparent);
+  /* Erreurs de saisie : le rouge des pastilles, éclairci pour 4,5:1 sur la couche de contenu. */
+  --text-danger: #ff8a82;
+  --line: rgb(255 255 255 / 0.12);
+  --clock-color: var(--clock-dark);
+  /* Sur le verre et le fond d'écran (barre de menus, libellés du dock) */
+  --text-shadow-desktop: 0 1px 2px rgb(0 0 0 / 0.5);
+  --menubar-veil: linear-gradient(rgb(0 0 0 / 0.35), transparent);
+  --menubar-tint: rgb(0 0 0 / 0.28);
+  --control-track: rgb(255 255 255 / 0.12);
+  --control-thumb: var(--color-white);
+  --control-thumb-ink: var(--color-black);
+  --underline: rgb(255 255 255 / 0.35);
+
+  /* ---------- Verre ----------
+     Règle d'Apple : le verre porte la navigation et les contrôles ; le contenu des fenêtres
+     repose sur une couche plus opaque, lisible quel que soit le fond d'écran. */
+  --glass-tint: rgb(22 30 25 / 0.68);
+  --glass-tint-clear: rgb(255 255 255 / 0.08);
+  --glass-tint-clear-hover: rgb(255 255 255 / 0.16);
+  --glass-blur: 28px;
+  --glass-saturate: 180%;
+  /* Reflet de surface : la lumière vient du haut. */
+  --glass-sheen: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.1) 0%,
+    rgb(255 255 255 / 0.03) 38%,
+    rgb(255 255 255 / 0) 70%
+  );
+  /* Bord spéculaire : plus vif en haut à gauche et en bas à droite, comme une tranche de verre. */
+  --glass-rim: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.6) 0%,
+    rgb(255 255 255 / 0.14) 24%,
+    rgb(255 255 255 / 0.05) 52%,
+    rgb(255 255 255 / 0.1) 76%,
+    rgb(255 255 255 / 0.4) 100%
+  );
+  --glass-inner: inset 0 1px 1px rgb(255 255 255 / 0.12), inset 0 -1px 1px rgb(0 0 0 / 0.25);
+  /* Ombre portée en trois couches (lointaine, proche, contact) : du volume sur n'importe quel
+     fond d'écran, même une photo claire. */
+  --glass-shadow:
+    0 30px 70px -24px rgb(0 0 0 / 0.8), 0 10px 24px -12px rgb(0 0 0 / 0.5),
+    0 1px 3px rgb(0 0 0 / 0.35);
+  /* Sans flou (qualité lite, transparence réduite, navigateur sans backdrop-filter). */
+  --glass-opaque: var(--color-graphite-800);
+  /* ---------- Boutons ----------
+     Toujours en relief, jamais un aplat ni un contour seul : verre clair (reflet en haut, ombre
+     portée) pour les boutons courants, plein en accent pour l'action principale. */
+  --button-glass: linear-gradient(180deg, rgb(255 255 255 / 0.17), rgb(255 255 255 / 0.06));
+  --button-glass-hover: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.11));
+  --button-glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 6px 16px -8px rgb(0 0 0 / 0.7), 0 1px 2px rgb(0 0 0 / 0.35);
+  --button-accent: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 78%, var(--color-white)),
+    var(--accent)
+  );
+  --button-accent-hover: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 64%, var(--color-white)),
+    color-mix(in srgb, var(--accent) 88%, var(--color-white))
+  );
+  --button-accent-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(0 0 0 / 0.18),
+    0 6px 16px -8px rgb(0 0 0 / 0.7), 0 1px 2px rgb(0 0 0 / 0.35);
+  /* Couche de contenu des fenêtres */
+  --surface-content: rgb(14 20 16 / 0.86);
+  --surface-content-opaque: var(--color-graphite-900);
+  --surface-raised: rgb(255 255 255 / 0.05);
+  --shadow-raised: 0 12px 32px -18px rgb(0 0 0 / 0.8);
+  /* Note ouverte dans l'appli Notes (jaune de Notes) ; bulles de l'appli Messages. */
+  --note-selected: color-mix(in srgb, var(--color-amber-300) 26%, transparent);
+  --bubble-mine: var(--matter-700);
+  --bubble-mine-text: var(--color-white);
+  --bubble-theirs: rgb(255 255 255 / 0.1);
+
+  /* Pastilles des fenêtres */
+  --light-close: #ff5f57;
+  --light-minimize: #febc2e;
+  --light-maximize: #28c840;
+  --light-off: rgb(255 255 255 / 0.18);
+
+  /* ---------- Écran de verrouillage ----------
+     Toujours clair sur fond sombre, quel que soit le thème (comme sur le Mac). */
+  --lock-blur: 40px;
+  --lock-veil: rgb(0 0 0 / 0.26);
+  --lock-veil-opaque: rgb(0 0 0 / 0.6);
+  /* Pastille sous un libellé posé sur le fond d'écran : lisible même sur un fond clair. */
+  --wallpaper-label: rgb(0 0 0 / 0.5);
+  --wallpaper-text-shadow: 0 1px 8px rgb(0 0 0 / 0.35);
+  /* Noms des icônes du bureau, sans pastille : ombre plus franche pour rester lisibles. */
+  --desktop-label-shadow: 0 1px 2px rgb(0 0 0 / 0.9), 0 1px 10px rgb(0 0 0 / 0.55);
+  --lock-control: rgb(22 30 25 / 0.45);
+  --lock-control-hover: rgb(22 30 25 / 0.6);
+  /* Bureau qui s'installe à l'ouverture : le fond d'écran revient de ce zoom. */
+  --lock-zoom: 1.06;
+
+  /* ---------- Carrousel de fonds d'écran ---------- */
+  /* Fondu lent et doux entre deux photos (une toutes les 5 s, `scripts/desktop/wallpaper.ts`). */
+  --wallpaper-crossfade: 2.5s;
+
+  /* ---------- Fonds d'écran dessinés (Réglages > Fond d'écran) ----------
+     Dégradés seulement : ils se mettent à l'échelle d'eux-mêmes (fond, vignettes de Réglages). */
+  --wallpaper-night:
+    radial-gradient(
+      90% 70% at 82% 105%,
+      color-mix(in srgb, var(--color-leaf-600) 55%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 55% at 8% 0%,
+      color-mix(in srgb, var(--color-leaf-400) 28%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      170deg,
+      var(--color-leaf-800) -40%,
+      var(--color-graphite-950) 55%,
+      var(--color-black)
+    );
+  --wallpaper-dawn:
+    radial-gradient(70% 55% at 18% 12%, var(--color-white), transparent 70%),
+    radial-gradient(80% 65% at 92% 92%, var(--color-leaf-300), transparent 70%),
+    radial-gradient(60% 50% at 70% 30%, var(--color-mint-200), transparent 70%),
+    linear-gradient(
+      165deg,
+      var(--color-leaf-200),
+      var(--color-graphite-100) 50%,
+      var(--color-leaf-400)
+    );
+
+  /* ---------- Typographie ---------- */
+  --font-sans: var(--font-geist);
+  --font-mono: var(--font-geist-mono);
+  /* Titres : Fraunces (h1, titres des fenêtres, noms, titres de notes et de projets).
+     Intertitres et étiquettes : Bricolage Grotesque (h2, h3, légendes, libellés de widgets). */
+  --font-display: var(--font-fraunces);
+  --font-heading: var(--font-bricolage);
+  /* Horloge du bureau : Fraunces par défaut, comme les titres (« Élégante » dans Réglages). */
+  --font-clock: var(--font-fraunces);
+  /* Largeur de « 20:57 » en em dans la police de l'horloge (mesurée, graisse 600) : chaque police
+     a sa taille, pour que l'heure occupe toujours la même largeur. La référence règle la taille
+     de l'écran de verrouillage et de l'aperçu de Réglages. */
+  --clock-em: 2.29;
+  --clock-em-reference: 2.54;
+
+  --text-2xs: 0.75rem;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+  --text-xl: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+  --text-2xl: clamp(2rem, 1.6rem + 1.8vw, 3rem);
+  --text-display: clamp(2.5rem, 1.8rem + 3vw, 4.5rem);
+
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --leading-tight: 1.05;
+  --leading-heading: 1.15;
+  --leading-ui: 1.35;
+  --leading-body: 1.6;
+
+  /* Approche des titres en Fraunces : un serif se resserre moins qu'une linéale. */
+  --tracking-display: -0.02em;
+  --tracking-heading: -0.01em;
+
+  --measure: 65ch;
+
+  /* ---------- Espacements ---------- */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs: 0.75rem;
+  --space-s: 1rem;
+  --space-m: 1.5rem;
+  --space-l: 2rem;
+  --space-xl: 3rem;
+  --space-2xl: 4.5rem;
+  --space-3xl: 7rem;
+  --space-section: clamp(3rem, 2.2rem + 3vw, 5rem);
+  --gutter: clamp(1rem, 0.6rem + 1.6vw, 2rem);
+  --page-max: 80rem;
+  /* Cible tactile minimale (44 px) et cible pointeur minimale (24 px, WCAG 2.2) */
+  --target-min: 2.75rem;
+  --target-pointer: 1.5rem;
+
+  /* ---------- Bureau ---------- */
+  --menubar-height: 2rem;
+  --statusbar-height: 2.75rem;
+  /* Plafonnée par la largeur de l'écran : en grande taille de texte, le dock mobile tient encore
+     à 320 px (4 icônes, 3 espaces, 2 marges). */
+  --dock-icon: min(3.5rem, 17vw);
+  --dock-padding: 0.625rem;
+  --dock-gap: 1rem;
+  /* Icône survolée : grossit sans sortir du dock (padding de 10 px, 56 px x 1,08 = +2,2 px par côté). */
+  --dock-hover-scale: 1.08;
+  --dock-offset: 0.5rem;
+  --dock-height: calc(var(--dock-icon) + 2 * var(--dock-padding));
+  --widget-small: 10.5rem;
+  --widget-gap: 1rem;
+  --widget-column: calc(2 * var(--widget-small) + var(--widget-gap));
+  --desktop-inset: 1.5rem;
+  /* Grille aimantée des icônes du bureau : une case = une icône et son nom sur deux lignes. */
+  --desktop-cell-w: 6.5rem;
+  --desktop-cell-h: 7.5rem;
+
+  /* ---------- Rayons ---------- */
+  --radius-window: 1.5rem;
+  --radius-widget: 1.5rem;
+  --radius-dock: 1.75rem;
+  --radius-icon: 24%;
+  --radius-control: 0.75rem;
+  --radius-pill: 999px;
+
+  /* ---------- Mouvement ----------
+     Ressorts échantillonnés pour `linear()` (amortissement 0,72 et 0,82) : léger dépassement,
+     comme l'ouverture d'une fenêtre sur macOS. */
+  --dur-fast: 160ms;
+  --dur-base: 280ms;
+  --dur-spring: 630ms;
+  --dur-slow: 600ms;
+  --stagger: 60ms;
+  /* Appli Messages : « Lucas écrit… » avant chaque réponse, et le cycle des trois points. */
+  --dur-typing: 900ms;
+  --dur-typing-dot: 1.2s;
+  /* Icône du dock qui réclame l'attention (Messages à l'arrivée) : un rebond, joué trois fois. */
+  --dur-bounce: 640ms;
+  --dock-bounce-height: 1.4rem;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+  --ease-spring: linear(
+    0,
+    0.048,
+    0.162,
+    0.307,
+    0.458,
+    0.599,
+    0.722,
+    0.822,
+    0.899,
+    0.956,
+    0.995,
+    1.019,
+    1.033,
+    1.038,
+    1.038,
+    1.034,
+    1.029,
+    1.023,
+    1.018,
+    1.013,
+    1.008,
+    1.005,
+    1.003,
+    1.001,
+    1
+  );
+  --ease-spring-soft: linear(
+    0,
+    0.035,
+    0.12,
+    0.231,
+    0.35,
+    0.467,
+    0.575,
+    0.67,
+    0.751,
+    0.818,
+    0.872,
+    0.914,
+    0.945,
+    0.969,
+    0.985,
+    0.997,
+    1.004,
+    1.008,
+    1.01,
+    1.011,
+    1.009,
+    1.006,
+    1.003,
+    1
+  );
+
+  /* ---------- Empilement ---------- */
+  --z-wallpaper: 0;
+  --z-desktop: 1;
+  --z-window: 10;
+  --z-dock: 40;
+  --z-notifications: 45;
+  --z-menubar: 50;
+  --z-skip: 60;
+  --z-lock: 70;
+
+  /* ---------- Focus clavier ---------- */
+  --focus-width: 2px;
+  --focus-offset: 3px;
+  --focus-color: var(--accent);
+}
+
+/* ---------- Accents (Réglages > Accent) ---------- */
+:root[data-accent='sky'] {
+  --accent-dark: var(--color-sky-300);
+  --accent-dark-hover: var(--color-sky-200);
+  --accent-dark-strong: var(--color-sky-400);
+  --accent-light: var(--color-blue-700);
+  --accent-light-hover: var(--color-blue-800);
+  --matter-200: var(--color-sky-200);
+  --matter-300: var(--color-sky-300);
+  --matter-400: var(--color-sky-400);
+  --matter-500: color-mix(in oklab, var(--color-sky-400) 50%, var(--color-blue-600));
+  --matter-600: var(--color-blue-600);
+  --matter-700: var(--color-blue-700);
+  --matter-800: var(--color-blue-800);
+}
+
+:root[data-accent='mint'] {
+  --accent-dark: var(--color-mint-300);
+  --accent-dark-hover: var(--color-mint-200);
+  --accent-dark-strong: var(--color-mint-400);
+  --accent-light: var(--color-mint-700);
+  --accent-light-hover: var(--color-mint-800);
+  --matter-200: var(--color-mint-200);
+  --matter-300: var(--color-mint-300);
+  --matter-400: var(--color-mint-400);
+  --matter-500: color-mix(in oklab, var(--color-mint-400) 65%, var(--color-mint-700));
+  --matter-600: color-mix(in oklab, var(--color-mint-400) 30%, var(--color-mint-700));
+  --matter-700: var(--color-mint-700);
+  --matter-800: var(--color-mint-800);
+}
+
+:root[data-accent='lavender'] {
+  --accent-dark: var(--color-lavender-300);
+  --accent-dark-hover: var(--color-lavender-200);
+  --accent-dark-strong: var(--color-lavender-400);
+  --accent-light: var(--color-lavender-700);
+  --accent-light-hover: var(--color-lavender-800);
+  --matter-200: var(--color-lavender-200);
+  --matter-300: var(--color-lavender-300);
+  --matter-400: var(--color-lavender-400);
+  --matter-500: color-mix(in oklab, var(--color-lavender-400) 65%, var(--color-lavender-700));
+  --matter-600: color-mix(in oklab, var(--color-lavender-400) 30%, var(--color-lavender-700));
+  --matter-700: var(--color-lavender-700);
+  --matter-800: var(--color-lavender-800);
+}
+
+:root[data-accent='amber'] {
+  --accent-dark: var(--color-amber-300);
+  --accent-dark-hover: var(--color-amber-200);
+  --accent-dark-strong: var(--color-amber-400);
+  --accent-light: var(--color-amber-700);
+  --accent-light-hover: var(--color-amber-800);
+  --matter-200: var(--color-amber-200);
+  --matter-300: var(--color-amber-300);
+  --matter-400: var(--color-amber-400);
+  --matter-500: color-mix(in oklab, var(--color-amber-400) 65%, var(--color-amber-700));
+  --matter-600: color-mix(in oklab, var(--color-amber-400) 30%, var(--color-amber-700));
+  --matter-700: var(--color-amber-700);
+  --matter-800: var(--color-amber-800);
+}
+
+:root[data-accent='rose'] {
+  --accent-dark: var(--color-rose-300);
+  --accent-dark-hover: var(--color-rose-200);
+  --accent-dark-strong: var(--color-rose-400);
+  --accent-light: var(--color-rose-700);
+  --accent-light-hover: var(--color-rose-800);
+  --matter-200: var(--color-rose-200);
+  --matter-300: var(--color-rose-300);
+  --matter-400: var(--color-rose-400);
+  --matter-500: color-mix(in oklab, var(--color-rose-400) 65%, var(--color-rose-700));
+  --matter-600: color-mix(in oklab, var(--color-rose-400) 30%, var(--color-rose-700));
+  --matter-700: var(--color-rose-700);
+  --matter-800: var(--color-rose-800);
+}
+
+:root[data-accent='graphite'] {
+  --accent-dark: var(--color-graphite-200);
+  --accent-dark-hover: var(--color-white);
+  --accent-dark-strong: var(--color-graphite-300);
+  --accent-light: var(--color-graphite-600);
+  --accent-light-hover: var(--color-graphite-800);
+  --matter-200: var(--color-graphite-200);
+  --matter-300: var(--color-graphite-300);
+  --matter-400: var(--color-graphite-400);
+  --matter-500: var(--color-graphite-500);
+  --matter-600: var(--color-graphite-600);
+  --matter-700: var(--color-graphite-700);
+  --matter-800: var(--color-graphite-800);
+}
+
+/* Fond clair (Aube) : voile plus sombre sous le texte blanc de l'écran de verrouillage. */
+:root[data-wallpaper='dawn'] {
+  --lock-veil: rgb(0 0 0 / 0.38);
+}
+
+/* ---------- Couleur de l'horloge (Réglages > Horloge) ---------- */
+:root[data-clock-color='leaf'] {
+  --clock-dark: var(--color-leaf-400);
+  --clock-light: var(--color-leaf-700);
+}
+
+:root[data-clock-color='sky'] {
+  --clock-dark: var(--color-sky-300);
+  --clock-light: var(--color-blue-700);
+}
+
+:root[data-clock-color='mint'] {
+  --clock-dark: var(--color-mint-300);
+  --clock-light: var(--color-mint-700);
+}
+
+:root[data-clock-color='lavender'] {
+  --clock-dark: var(--color-lavender-300);
+  --clock-light: var(--color-lavender-700);
+}
+
+:root[data-clock-color='amber'] {
+  --clock-dark: var(--color-amber-300);
+  --clock-light: var(--color-amber-700);
+}
+
+:root[data-clock-color='rose'] {
+  --clock-dark: var(--color-rose-300);
+  --clock-light: var(--color-rose-700);
+}
+
+/* ---------- Police de l'horloge ---------- */
+:root[data-clock-font='rounded'] {
+  --font-clock: var(--font-nunito);
+  --clock-em: 2.54;
+}
+
+:root[data-clock-font='sans'] {
+  --font-clock: var(--font-geist);
+  --clock-em: 2.7;
+}
+
+:root[data-clock-font='mono'] {
+  --font-clock: var(--font-geist-mono);
+  --clock-em: 2.9;
+}
+
+/* ---------- Thème clair ----------
+   « Automatique » est résolu par le script de préférences (`data-theme` suit le système). */
+:root[data-theme='light'] {
+  --surface-wallpaper: var(--color-graphite-200);
+  --text-strong: var(--color-graphite-950);
+  --text-body: var(--color-graphite-800);
+  --text-muted: var(--color-graphite-500);
+  --text-placeholder: var(--color-graphite-400);
+  --text-on-accent: var(--color-white);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-light-hover);
+  --accent-strong: var(--accent-light);
+  --text-danger: #c4271d;
+  --line: rgb(0 0 0 / 0.1);
+  --clock-color: var(--clock-light);
+  --text-shadow-desktop: 0 1px 2px rgb(255 255 255 / 0.6);
+  --menubar-veil: linear-gradient(rgb(255 255 255 / 0.45), transparent);
+  --menubar-tint: rgb(255 255 255 / 0.5);
+  --control-track: rgb(0 0 0 / 0.07);
+  --control-thumb: var(--color-white);
+  --control-thumb-ink: var(--color-graphite-950);
+  --underline: rgb(0 0 0 / 0.3);
+
+  --glass-tint: rgb(245 248 246 / 0.7);
+  --glass-tint-clear: rgb(0 0 0 / 0.05);
+  --glass-tint-clear-hover: rgb(0 0 0 / 0.09);
+  --glass-sheen: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.55) 0%,
+    rgb(255 255 255 / 0.15) 38%,
+    rgb(255 255 255 / 0) 70%
+  );
+  --glass-rim: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.95) 0%,
+    rgb(255 255 255 / 0.4) 24%,
+    rgb(255 255 255 / 0.2) 52%,
+    rgb(255 255 255 / 0.35) 76%,
+    rgb(255 255 255 / 0.8) 100%
+  );
+  --glass-inner: inset 0 1px 1px rgb(255 255 255 / 0.7), inset 0 -1px 1px rgb(0 0 0 / 0.06);
+  --glass-shadow:
+    0 30px 70px -24px rgb(0 0 0 / 0.4), 0 10px 24px -12px rgb(0 0 0 / 0.22),
+    0 1px 3px rgb(0 0 0 / 0.12);
+  --button-glass: linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.7));
+  --button-glass-hover: linear-gradient(180deg, var(--color-white), rgb(255 255 255 / 0.9));
+  --button-glass-shadow:
+    inset 0 1px 0 var(--color-white), inset 0 0 0 1px rgb(0 0 0 / 0.08),
+    0 6px 14px -8px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.12);
+  /* Texte blanc sur l'accent foncé : le haut du dégradé reste foncé pour garder 4,5:1. */
+  --button-accent: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 92%, var(--color-white)),
+    var(--accent)
+  );
+  --button-accent-hover: linear-gradient(
+    180deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 85%, var(--color-black))
+  );
+  --glass-opaque: var(--color-graphite-100);
+  --surface-content: rgb(249 251 249 / 0.9);
+  --surface-content-opaque: var(--color-graphite-50);
+  --surface-raised: rgb(0 0 0 / 0.035);
+  --shadow-raised: 0 12px 32px -18px rgb(0 0 0 / 0.35);
+  --note-selected: color-mix(in srgb, var(--color-amber-300) 45%, transparent);
+  --bubble-theirs: var(--color-graphite-100);
+  --light-off: rgb(0 0 0 / 0.16);
+}
+
+/* ---------- Accessibilité > Contraste renforcé ----------
+   Après le thème clair : ces valeurs l'emportent dans les deux thèmes. Verre et couche de contenu
+   opaques, textes secondaires aussi lisibles que le texte courant, bords bien visibles. */
+:root[data-contrast='more'] {
+  --text-body: var(--color-white);
+  --text-muted: var(--color-graphite-200);
+  --text-placeholder: var(--color-graphite-300);
+  --line: rgb(255 255 255 / 0.4);
+  --glass-tint: var(--color-graphite-900);
+  --glass-tint-clear: rgb(255 255 255 / 0.14);
+  --glass-tint-clear-hover: rgb(255 255 255 / 0.24);
+  --surface-content: var(--color-graphite-950);
+  --wallpaper-label: rgb(0 0 0 / 0.75);
+}
+
+:root[data-contrast='more'][data-theme='light'] {
+  --text-body: var(--color-graphite-950);
+  --text-muted: var(--color-graphite-800);
+  --text-placeholder: var(--color-graphite-600);
+  --line: rgb(0 0 0 / 0.45);
+  --glass-tint: var(--color-graphite-50);
+  --glass-tint-clear: rgb(0 0 0 / 0.08);
+  --glass-tint-clear-hover: rgb(0 0 0 / 0.14);
+  --surface-content: var(--color-white);
+}

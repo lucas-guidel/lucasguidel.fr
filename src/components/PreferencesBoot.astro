@@ -1,0 +1,67 @@
+---
+/**
+ * Script en ligne du `<head>` : applique les réglages enregistrés avant le premier affichage
+ * (pas de flash de thème ou de fond d'écran) et décide de l'écran de verrouillage. Volontairement
+ * court et sans import ; la suite (changements, thème automatique) vit dans
+ * `scripts/desktop/preferences.ts`. Sans JS : thème sombre et réglages par défaut, pas de verrou.
+ * Son empreinte est déclarée à la CSP (`layouts/inline-script.ts`).
+ */
+import {
+  PREFERENCE_ATTRIBUTES,
+  PREFERENCES_STORAGE_KEY,
+  defaultPreferences,
+  preferenceOptions,
+} from '@/data/preferences';
+import { WALLPAPER_PHOTO_IDS } from '@/data/wallpaper';
+import { scriptValue, trustedInlineScript } from '@/layouts/inline-script';
+import { LOCK_STORAGE_KEY } from '@/scripts/desktop/lock-key';
+
+interface Props {
+  /** Page d'accueil : l'écran de verrouillage s'affiche au premier passage de la session. */
+  lockable: boolean;
+}
+
+const { lockable } = Astro.props;
+// Un fond enregistré qui n'existe plus (photo retirée…) retombe sur le fond par défaut.
+const options = preferenceOptions(WALLPAPER_PHOTO_IDS);
+const defaults = defaultPreferences(WALLPAPER_PHOTO_IDS);
+
+const code = trustedInlineScript(
+  Astro,
+  `(function () {
+  var options = ${scriptValue(options)};
+  var attributes = ${scriptValue(PREFERENCE_ATTRIBUTES)};
+  var defaults = ${scriptValue(defaults)};
+  var root = document.documentElement;
+  var saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(${scriptValue(PREFERENCES_STORAGE_KEY)}) || 'null');
+  } catch (error) {
+    saved = null;
+  }
+  if (typeof saved !== 'object' || saved === null) saved = {};
+  Object.keys(options).forEach(function (name) {
+    var value = saved[name];
+    root.dataset[attributes[name]] = options[name].indexOf(value) >= 0 ? value : defaults[name];
+  });
+  var choice = root.dataset.themeChoice;
+  root.dataset.theme =
+    choice === 'auto'
+      ? matchMedia('(prefers-color-scheme: light)').matches
+        ? 'light'
+        : 'dark'
+      : choice;
+  if (${scriptValue(lockable)}) {
+    var unlocked = false;
+    try {
+      unlocked = sessionStorage.getItem(${scriptValue(LOCK_STORAGE_KEY)}) === '1';
+    } catch (error) {
+      unlocked = false;
+    }
+    if (!unlocked) root.dataset.lock = 'locked';
+  }
+})();`,
+);
+---
+
+<script is:inline set:html={code} />

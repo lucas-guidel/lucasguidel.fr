@@ -1,0 +1,146 @@
+---
+/**
+ * 404 : une alerte système posée sur le bureau, « Fichier introuvable ». Une seule page pour tout
+ * le site (GitHub Pages) : française, avec une ligne en anglais.
+ */
+import FileQuestion from '@lucide/astro/icons/file-question-mark';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getTranslator, localizePath } from '@/i18n/utils';
+
+const t = getTranslator('fr');
+const en = getTranslator('en');
+---
+
+<!-- `data-reload` : liens suivis normalement (le gestionnaire de fenêtres ne les intercepte
+     pas), pour que l'alerte disparaisse avec la page. -->
+<BaseLayout
+  title={`${t('notFound.title')} | Lucas Guidel`}
+  description={t('notFound.lead')}
+  noindex
+>
+  <section class="alert glass" aria-labelledby="alert-title">
+    <span class="alert__icon" aria-hidden="true">
+      <FileQuestion />
+    </span>
+    <h1 class="alert__title" id="alert-title">
+      {t('notFound.title')}
+    </h1>
+    <p class="alert__text">{t('notFound.lead')}</p>
+    <div class="alert__actions">
+      <a class="alert__button alert__button--primary" href={localizePath('home', 'fr')} data-reload>
+        {t('notFound.home')}
+      </a>
+      <a class="alert__button" href={localizePath('projects', 'fr')} data-reload>
+        {t('notFound.projects')}
+      </a>
+    </div>
+    <p class="alert__other" lang="en">
+      {en('notFound.title')}.{' '}
+      <a href={localizePath('home', 'en')} data-reload>
+        {en('notFound.home')}
+      </a>
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  /* Alerte de macOS : petite, centrée sur le bureau. */
+  .alert {
+    position: fixed;
+    /* Sous les fenêtres : une appli ouverte depuis le dock passe devant. */
+    z-index: calc(var(--z-window) - 1);
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    translate: -50% -50%;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+    inline-size: min(calc(100% - 2 * var(--space-m)), 20rem);
+    padding: var(--space-l) var(--space-m) var(--space-m);
+    border-radius: var(--radius-widget);
+    text-align: center;
+  }
+
+  .alert__icon {
+    display: grid;
+    place-items: center;
+    inline-size: 3.5rem;
+    aspect-ratio: 1;
+    margin-block-end: var(--space-2xs);
+    border-radius: var(--radius-icon);
+    background: linear-gradient(160deg, var(--matter-300), var(--matter-600));
+    color: var(--color-white);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+  }
+
+  .alert__icon :global(svg) {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+
+  .alert__title {
+    color: var(--text-strong);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+  }
+
+  .alert__text {
+    color: var(--text-body);
+    font-size: var(--text-sm);
+    line-height: var(--leading-ui);
+  }
+
+  .alert__actions {
+    display: grid;
+    gap: var(--space-2xs);
+    inline-size: 100%;
+    margin-block-start: var(--space-s);
+  }
+
+  .alert__button {
+    display: grid;
+    place-items: center;
+    min-block-size: var(--target-min);
+    border-radius: var(--radius-control);
+    background: var(--button-glass);
+    box-shadow: var(--button-glass-shadow);
+    color: var(--text-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+  }
+
+  .alert__button--primary {
+    background: var(--button-accent);
+    box-shadow: var(--button-accent-shadow);
+    color: var(--text-on-accent);
+    font-weight: var(--weight-semibold);
+  }
+
+  .alert__button:hover {
+    filter: brightness(1.1);
+  }
+
+  .alert__other {
+    margin-block-start: var(--space-xs);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .alert__other a {
+    color: var(--accent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .alert {
+      animation: alert-in var(--dur-spring) var(--ease-spring) backwards;
+    }
+  }
+
+  @keyframes alert-in {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
+</style>

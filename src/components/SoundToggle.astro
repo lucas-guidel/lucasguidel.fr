@@ -1,0 +1,64 @@
+---
+/**
+ * Bouton Son de la barre de menus (ordinateur) : coupe ou rétablit les sons d'effet, comme le
+ * réglage « Sons » de Réglages (préférence `sound`). Apparaît avec le JS
+ * (`scripts/sound/sound-toggle.ts`) ; l'icône suit `data-sound` sur `<html>`.
+ */
+import Volume2 from '@lucide/astro/icons/volume-2';
+import VolumeX from '@lucide/astro/icons/volume-x';
+import { getTranslator, toLocale } from '@/i18n/utils';
+
+const t = getTranslator(toLocale(Astro.currentLocale));
+---
+
+<button
+  class="sound-toggle"
+  type="button"
+  aria-label={t('sound.label')}
+  aria-pressed="true"
+  data-sound-toggle
+  hidden
+>
+  <Volume2 class="sound-toggle__on" aria-hidden="true" />
+  <VolumeX class="sound-toggle__off" aria-hidden="true" />
+</button>
+
+<style>
+  @layer components {
+    .sound-toggle {
+      display: none;
+      place-items: center;
+      min-inline-size: var(--target-pointer);
+      min-block-size: var(--target-pointer);
+      padding: 0 var(--space-2xs);
+      border: 0;
+      border-radius: var(--radius-pill);
+      background: none;
+      color: inherit;
+    }
+
+    .sound-toggle :global(svg) {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+
+    .sound-toggle:hover {
+      background-color: var(--glass-tint-clear-hover);
+    }
+
+    @media (min-width: 64rem) {
+      .sound-toggle:not([hidden]) {
+        display: inline-grid;
+      }
+    }
+
+    .sound-toggle__off,
+    :global(:root[data-sound='off']) .sound-toggle__on {
+      display: none;
+    }
+
+    :global(:root[data-sound='off']) .sound-toggle__off {
+      display: block;
+    }
+  }
+</style>

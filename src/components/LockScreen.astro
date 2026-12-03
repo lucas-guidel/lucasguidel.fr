@@ -1,0 +1,301 @@
+---
+/**
+ * Écran de verrouillage, façon macOS, sans mot de passe : n'importe quelle touche, un clic ou un
+ * toucher ouvre la session. Affiché au premier passage de la session sur l'accueil (décidé dans
+ * `<head>` par `PreferencesBoot`, qui pose `data-lock` sur `<html>`) et par « Verrouiller
+ * l'écran ». Jamais sans JS, jamais sur un lien direct vers une appli. Logique :
+ * `scripts/desktop/lock-screen.ts`.
+ *
+ * États de `data-lock` : `locked` (affiché), `locking` (il arrive), `opening` (il se lève et le
+ * bureau s'installe). Absent : bureau normal.
+ */
+import ProfilePhoto from '@/components/ProfilePhoto.astro';
+import { PROFILE } from '@/data/profile';
+import { getTranslator, toLocale } from '@/i18n/utils';
+
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+---
+
+<div class="lock" role="dialog" aria-modal="true" aria-label={t('lock.label')} data-lock-screen>
+  <div class="lock__veil" aria-hidden="true"></div>
+  <div class="lock__clock">
+    <time class="lock__date" data-clock="date" hidden></time>
+    <time class="lock__time" data-clock="time" hidden></time>
+  </div>
+  <div class="lock__user">
+    <span class="lock__avatar" aria-hidden="true">
+      <ProfilePhoto size="4rem" loading="eager" />
+    </span>
+    <p class="lock__name">{PROFILE.name}</p>
+    <button class="lock__open glass" type="button" data-lock-open>
+      {t('lock.open')}
+    </button>
+    <p class="lock__hint">
+      <span class="lock__hint-pointer">{t('lock.hint')}</span>
+      <span class="lock__hint-touch">{t('lock.hintTouch')}</span>
+    </p>
+  </div>
+</div>
+
+<style>
+  @layer components {
+    .lock {
+      position: fixed;
+      z-index: var(--z-lock);
+      inset: 0;
+      display: none;
+      grid-template-rows: 1fr auto;
+      justify-items: center;
+      padding: calc(var(--statusbar-height) + env(safe-area-inset-top) + var(--space-l))
+        var(--space-m) calc(var(--space-2xl) + env(safe-area-inset-bottom));
+      /* Le texte de l'écran de verrouillage reste clair, quel que soit le thème (comme sur le Mac). */
+      color: var(--color-white);
+      text-shadow: var(--wallpaper-text-shadow);
+      cursor: default;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    :global(:root[data-lock]) .lock {
+      display: grid;
+    }
+
+    /* Fond d'écran flouté et un peu assombri : l'heure reste lisible sur une photo claire. */
+    .lock__veil {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background-color: var(--lock-veil);
+      backdrop-filter: blur(var(--lock-blur)) saturate(140%);
+    }
+
+    :global(:root:is([data-quality='lite'], [data-transparency='reduce'])) .lock__veil {
+      backdrop-filter: none;
+      background-color: var(--lock-veil-opaque);
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .lock__veil {
+        backdrop-filter: none;
+        background-color: var(--lock-veil-opaque);
+      }
+    }
+
+    .lock__clock {
+      display: grid;
+      justify-items: center;
+      align-content: start;
+      gap: var(--space-3xs);
+      padding-block-start: var(--space-xl);
+    }
+
+    .lock__date {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+    }
+
+    .lock__date::first-letter {
+      text-transform: uppercase;
+    }
+
+    /* La grande heure : police et couleur choisies dans Réglages > Horloge. */
+    .lock__time {
+      color: var(--clock-dark);
+      font-family: var(--font-clock);
+      /* Même largeur quelle que soit la police choisie. */
+      font-size: calc(
+        clamp(5rem, 3rem + 12vw, 10rem) * var(--clock-em-reference) / var(--clock-em)
+      );
+      font-weight: var(--weight-semibold);
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lock time[hidden] {
+      display: none;
+    }
+
+    .lock__user {
+      display: grid;
+      justify-items: center;
+      gap: var(--space-2xs);
+    }
+
+    .lock__avatar {
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      inline-size: 4rem;
+      aspect-ratio: 1;
+      border-radius: var(--radius-pill);
+      background: linear-gradient(160deg, var(--color-graphite-300), var(--color-graphite-700));
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+      letter-spacing: -0.03em;
+      text-shadow: none;
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.35),
+        0 10px 24px -12px rgb(0 0 0 / 0.6);
+    }
+
+    .lock__name {
+      font-family: var(--font-display);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+    }
+
+    /* À la place du champ de mot de passe : une pastille de verre. */
+    .lock__open {
+      min-block-size: var(--target-min);
+      margin-block-start: var(--space-3xs);
+      padding-inline: var(--space-m);
+      border: 0;
+      border-radius: var(--radius-pill);
+      color: var(--color-white);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-medium);
+      text-shadow: none;
+      /* Toujours en verre sombre : le texte blanc garde son contraste en thème clair. */
+      background-color: var(--lock-control);
+    }
+
+    .lock__open:hover {
+      background-color: var(--lock-control-hover);
+    }
+
+    .lock__hint {
+      font-size: var(--text-xs);
+      font-weight: var(--weight-medium);
+      opacity: 0.85;
+    }
+
+    .lock__hint-touch {
+      display: none;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .lock__hint-pointer {
+        display: none;
+      }
+
+      .lock__hint-touch {
+        display: inline;
+      }
+    }
+
+    @media (min-width: 64rem) {
+      .lock {
+        padding-block-start: calc(var(--menubar-height) + var(--space-xl));
+      }
+
+      .lock__open {
+        min-block-size: 2rem;
+      }
+    }
+
+    /* ---------- Mouvement ---------- */
+    @media (prefers-reduced-motion: no-preference) {
+      /* Il arrive (Verrouiller l'écran) : le voile se pose, l'heure descend. */
+      :global(:root[data-lock='locking']) .lock__veil {
+        animation: lock-fade var(--dur-base) var(--ease-out) backwards;
+      }
+
+      :global(:root[data-lock='locking']) :is(.lock__clock, .lock__user) {
+        animation: lock-fade var(--dur-spring) var(--ease-spring) backwards;
+      }
+
+      /* Ouverture : l'heure s'envole et se brouille, l'utilisateur s'efface, le voile se lève. */
+      :global(:root[data-lock='opening']) .lock__clock {
+        animation: lock-lift var(--dur-slow) var(--ease-in) forwards;
+      }
+
+      :global(:root[data-lock='opening']) .lock__user {
+        animation: lock-sink var(--dur-base) var(--ease-in) forwards;
+      }
+
+      :global(:root[data-lock='opening']) .lock__veil {
+        animation: lock-fade var(--dur-slow) var(--ease-out) var(--dur-fast) reverse forwards;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :global(:root[data-lock='opening']) .lock {
+        animation: lock-fade var(--dur-base) linear reverse forwards;
+      }
+    }
+
+    /* ---------- Le bureau derrière ----------
+       Verrouillé : seul le fond d'écran se voit, un peu zoomé. À l'ouverture, il revient à sa
+       taille, la barre de menus descend, le dock monte, puis les widgets (HomeScreen) arrivent. */
+    :global(:root[data-lock]:not([data-lock='opening']) :is(.menubar, .dock, .desktop)) {
+      opacity: 0;
+    }
+
+    :global(:root[data-lock]:not([data-lock='opening']) .wallpaper) {
+      scale: var(--lock-zoom);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :global(:root[data-lock='opening'] .wallpaper) {
+        animation: desktop-settle var(--dur-slow) var(--ease-out);
+      }
+
+      :global(:root[data-lock='opening'] .menubar) {
+        animation: desktop-from-top var(--dur-spring) var(--ease-spring) var(--dur-fast) backwards;
+      }
+
+      :global(:root[data-lock='opening'] .dock) {
+        animation: desktop-from-bottom var(--dur-spring) var(--ease-spring) var(--dur-base)
+          backwards;
+      }
+
+      :global(:root[data-lock='opening'] .desktop__windows) {
+        animation: lock-fade var(--dur-base) var(--ease-out) var(--dur-base) backwards;
+      }
+    }
+
+    @keyframes desktop-settle {
+      from {
+        scale: var(--lock-zoom);
+      }
+    }
+
+    @keyframes desktop-from-top {
+      from {
+        opacity: 0;
+        transform: translateY(-100%);
+      }
+    }
+
+    @keyframes desktop-from-bottom {
+      from {
+        opacity: 0;
+        transform: translateY(150%);
+      }
+    }
+
+    @keyframes lock-fade {
+      from {
+        opacity: 0;
+      }
+    }
+
+    @keyframes lock-lift {
+      to {
+        opacity: 0;
+        transform: translateY(-12vh) scale(1.04);
+        filter: blur(12px);
+      }
+    }
+
+    @keyframes lock-sink {
+      to {
+        opacity: 0;
+        transform: translateY(var(--space-l));
+      }
+    }
+  }
+</style>

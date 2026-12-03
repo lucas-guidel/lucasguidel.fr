@@ -1,0 +1,329 @@
+---
+/**
+ * Appli Notes, façon Notes : la liste des notes à gauche (titre, date, aperçu), la note ouverte à
+ * droite. Notes de `src/content/notes/` (voir LISEZMOI), puis un groupe « Informations légales » :
+ * les mentions légales et la confidentialité (`src/content/legal/`), qui ont chacune leur adresse
+ * (`selected` : la page de l'une d'elles, ouverte d'emblée). Sans JS, toutes les notes à la suite
+ * (la liste mène à chacune par une ancre) ; avec JS (`scripts/notes.ts`), une note à la fois.
+ */
+import { render } from 'astro:content';
+import Pin from '@lucide/astro/icons/pin';
+import PageTitle from '@/components/PageTitle.astro';
+import Window from '@/components/Window.astro';
+import { LEGAL_DOCS, getLegal, type LegalDoc } from '@/data/legal';
+import { getNotes, noteSlug } from '@/data/notes';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { ROUTES } from '@/i18n/routes';
+import { getTranslator, toLocale } from '@/i18n/utils';
+
+interface Props {
+  /** Page d'une note légale : cette note est ouverte, la page porte son titre et son adresse. */
+  selected?: LegalDoc | undefined;
+}
+
+const { selected } = Astro.props;
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const title = t('page.notes.title');
+
+const dateFormat = new Intl.DateTimeFormat(locale, {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const shortDate = new Intl.DateTimeFormat(locale, {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+const asDate = (day: string): Date => new Date(`${day}T00:00:00Z`);
+/** Date longue ; en français, le premier jour du mois s'écrit « 1er ». */
+const longDate = (day: string): string => {
+  const text = dateFormat.format(asDate(day));
+  return locale === 'fr' && asDate(day).getUTCDate() === 1 ? text.replace(/^1 /, '1er ') : text;
+};
+
+const notes = await Promise.all(
+  (await getNotes(locale)).map(async (note) => ({
+    slug: noteSlug(note),
+    title: note.data.title,
+    date: note.data.date,
+    excerpt: note.excerpt,
+    pinned: note.data.pinned,
+    template: note.data.template,
+    updated: false,
+    Content: (await render(note)).Content,
+  })),
+);
+const legalEntries = await Promise.all(LEGAL_DOCS.map((doc) => getLegal(doc, locale)));
+const legal = await Promise.all(
+  legalEntries.map(async (entry, index) => ({
+    slug: LEGAL_DOCS[index] ?? entry.id,
+    title: entry.data.title,
+    date: entry.data.updated,
+    excerpt: entry.data.description,
+    pinned: false,
+    template: false,
+    /** Date affichée comme une mise à jour. */
+    updated: true,
+    Content: (await render(entry)).Content,
+  })),
+);
+
+const groups = [
+  { id: 'notes', label: undefined, items: notes },
+  { id: 'legal', label: t('notes.legal'), items: legal },
+];
+const opened = selected ? legalEntries[LEGAL_DOCS.indexOf(selected)] : undefined;
+// Sans JS, la note de la page vient en premier dans le volet.
+const pane = [...notes, ...legal].sort(
+  (a, b) => Number(b.slug === selected) - Number(a.slug === selected),
+);
+---
+
+<BaseLayout
+  route="notes"
+  paths={ROUTES[selected ?? 'notes']}
+  title={`${opened?.data.title ?? title} | Lucas Guidel`}
+  description={opened?.data.description ?? t('notes.description')}
+>
+  <Window title={title} app="notes">
+    <div class="notes" data-notes data-notes-initial={selected}>
+      <nav class="notes__sidebar" aria-labelledby="notes-title">
+        <PageTitle id="notes-title" size="compact">
+          {title}
+        </PageTitle>
+        {groups.map(({ id, label, items }) => (
+          <div class="notes__group">
+            {label && (
+              <h2 class="notes__group-title" id={`notes-group-${id}`}>
+                {label}
+              </h2>
+            )}
+            <ul
+              class="notes__list"
+              role="list"
+              aria-labelledby={label ? `notes-group-${id}` : undefined}
+            >
+              {items.map((note) => (
+                <li>
+                  <a class="notes__item" href={`#note-${note.slug}`} data-note-link={note.slug}>
+                    <span class="notes__item-title">
+                      {note.pinned && (
+                        <>
+                          <Pin class="notes__pin" aria-hidden="true" />
+                          <span class="sr-only">{t('notes.pinned')} : </span>
+                        </>
+                      )}
+                      {note.title}
+                    </span>
+                    <span class="notes__item-meta">
+                      <time datetime={note.date}>{shortDate.format(asDate(note.date))}</time>{' '}
+                      <span class="notes__item-excerpt">{note.excerpt}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div class="notes__pane">
+        {pane.map(({ slug, title: noteTitle, date, template, updated, Content }) => (
+          <article
+            class="note"
+            id={`note-${slug}`}
+            aria-labelledby={`note-${slug}-title`}
+            data-note={slug}
+          >
+            <p class="note__date">
+              {updated && `${t('legal.updated')} `}
+              <time datetime={date}>{longDate(date)}</time>
+            </p>
+            <h2 class="note__title" id={`note-${slug}-title`} tabindex="-1">
+              {noteTitle}
+            </h2>
+            {template && <p class="note__template">{t('project.template')}</p>}
+            <div class="note__body">
+              <Content />
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </Window>
+</BaseLayout>
+
+<script>
+  import '@/scripts/notes';
+</script>
+
+<style>
+  .notes {
+    display: grid;
+    min-block-size: 100%;
+  }
+
+  .notes__sidebar {
+    display: grid;
+    align-content: start;
+    gap: var(--space-s);
+    padding: var(--space-m) var(--space-s);
+    border-block-end: 1px solid var(--line);
+  }
+
+  .notes__sidebar :global(.page-title) {
+    padding-inline: var(--space-2xs);
+  }
+
+  .notes__group {
+    display: grid;
+    gap: var(--space-3xs);
+  }
+
+  .notes__group-title {
+    padding-inline: var(--space-xs);
+    color: var(--text-muted);
+    font-family: var(--font-heading);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+  }
+
+  .notes__list {
+    display: grid;
+    gap: 2px;
+  }
+
+  .notes__item {
+    display: grid;
+    gap: 2px;
+    padding: var(--space-2xs) var(--space-xs);
+    border-radius: var(--radius-control);
+    text-decoration: none;
+  }
+
+  .notes__item:hover {
+    background-color: var(--glass-tint-clear);
+  }
+
+  /* Note ouverte : surlignée en jaune, comme dans Notes. */
+  .notes__item[aria-current='true'] {
+    background-color: var(--note-selected);
+  }
+
+  .notes__item-title {
+    color: var(--text-strong);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .notes__pin {
+    display: inline;
+    inline-size: 0.8em;
+    block-size: 0.8em;
+    margin-inline-end: var(--space-3xs);
+    vertical-align: -0.05em;
+    color: var(--accent);
+  }
+
+  .notes__item-meta {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .notes__item-meta time {
+    color: var(--text-body);
+  }
+
+  .notes__pane {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2xl);
+    padding: var(--space-l) var(--gutter) var(--space-2xl);
+  }
+
+  .note[hidden] {
+    display: none;
+  }
+
+  .note {
+    display: grid;
+    gap: var(--space-2xs);
+    max-inline-size: var(--measure);
+  }
+
+  .note__date {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .note__title {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+  }
+
+  .note__title:focus {
+    outline: none;
+  }
+
+  .note__template {
+    color: var(--accent);
+    font-size: var(--text-xs);
+  }
+
+  .note__body {
+    margin-block-start: var(--space-xs);
+    line-height: var(--leading-body);
+  }
+
+  .note__body > :global(* + *) {
+    margin-block-start: var(--space-s);
+  }
+
+  .note__body :global(:is(ul, ol)) {
+    display: grid;
+    gap: var(--space-2xs);
+    padding-inline-start: var(--space-m);
+  }
+
+  /* Intertitres des notes longues (pages légales). */
+  .note__body > :global(h3) {
+    margin-block-start: var(--space-l);
+    font-size: var(--text-lg);
+  }
+
+  .note__body :global(a) {
+    color: var(--accent);
+    overflow-wrap: anywhere;
+  }
+
+  .note__body :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  /* Fenêtre large : liste à gauche, note à droite. */
+  @container window (min-width: 40rem) {
+    .notes {
+      grid-template-columns: 15rem minmax(0, 1fr);
+    }
+
+    .notes__sidebar {
+      border-block-end: 0;
+      border-inline-end: 1px solid var(--line);
+      background-color: var(--surface-raised);
+    }
+
+    .notes__pane {
+      padding-block-start: var(--space-xl);
+    }
+  }
+</style>

@@ -1,0 +1,334 @@
+---
+/**
+ * Appli Corbeille, façon Finder : les fichiers « clins d'œil » (`src/content/trash/`, voir
+ * LISEZMOI) en grille, l'aperçu du fichier choisi à côté, et les icônes du bureau qu'on y a
+ * glissées (ajoutées par `scripts/trash.ts`, avec « Remettre »). « Vider la corbeille » est dans la
+ * barre d'outils. Sans JS : les fichiers et leurs aperçus à la suite, la grille y mène par des
+ * ancres.
+ */
+import { getCollection, render } from 'astro:content';
+import Trash from '@lucide/astro/icons/trash';
+import PageTitle from '@/components/PageTitle.astro';
+import ToolbarButton from '@/components/ToolbarButton.astro';
+import Window from '@/components/Window.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { typeset } from '@/i18n/typography';
+import { getTranslator, toLocale } from '@/i18n/utils';
+
+const locale = toLocale(Astro.currentLocale);
+const t = getTranslator(locale);
+const title = t('nav.trash');
+const entries = (await getCollection('trash', ({ id }) => id.startsWith(`${locale}/`))).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+const files = await Promise.all(
+  entries.map(async (entry) => {
+    const name = entry.data.name;
+    const dot = name.lastIndexOf('.');
+    return {
+      slug: entry.id.split('/').slice(1).join('-'),
+      name: typeset(name, locale),
+      /** Extension, affichée sur l'icône du fichier. */
+      ext: dot > 0 ? name.slice(dot + 1).toUpperCase() : '',
+      deleted: entry.data.deleted,
+      Content: (await render(entry)).Content,
+    };
+  }),
+);
+const dateFormat = new Intl.DateTimeFormat(locale, {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const longDate = (day: string): string => {
+  const date = new Date(`${day}T00:00:00Z`);
+  const text = dateFormat.format(date);
+  return locale === 'fr' && date.getUTCDate() === 1 ? text.replace(/^1 /, '1er ') : text;
+};
+---
+
+<BaseLayout route="trash" title={`${title} | Lucas Guidel`} description={t('trash.description')}>
+  <Window title={title} app="trash">
+    <ToolbarButton slot="toolbar" label={t('trash.empty')} showLabel disabled data-trash-empty>
+      <Trash aria-hidden="true" />
+    </ToolbarButton>
+
+    <div
+      class="trash"
+      data-trash
+      data-count-none={t('trash.emptied')}
+      data-count-one={t('trash.count.one')}
+      data-count-other={t('trash.count.other')}
+      data-restore={t('trash.restore')}
+      data-restore-label={t('trash.restore.label')}
+    >
+      <div class="trash__main">
+        <header class="trash__head">
+          <PageTitle size="compact">{title}</PageTitle>
+          <p class="trash__count" role="status" data-trash-count></p>
+        </header>
+
+        <section class="trash__section" aria-labelledby="trash-desktop" data-trash-desktop hidden>
+          <h2 class="trash__group" id="trash-desktop">
+            {t('trash.fromDesktop')}
+          </h2>
+          <ul class="trash__grid" role="list" data-trash-desktop-list></ul>
+        </section>
+
+        <section class="trash__section" aria-labelledby="trash-files" data-trash-files>
+          <h2 class="trash__group" id="trash-files">
+            {t('trash.files')}
+          </h2>
+          <ul class="trash__grid" role="list">
+            {files.map(({ slug, name, ext }) => (
+              <li>
+                <a class="trash-file" href={`#trash-${slug}`} data-trash-link={slug}>
+                  <span class="trash-file__page" aria-hidden="true">
+                    <span class="trash-file__lines" />
+                    {ext && <span class="trash-file__ext">{ext}</span>}
+                  </span>
+                  <span class="trash-file__name">{name}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <p class="trash__hint" data-trash-hint hidden>
+          {t('trash.hint')}
+        </p>
+      </div>
+
+      <div class="trash__preview" data-trash-previews>
+        {files.map(({ slug, name, deleted, Content }) => (
+          <article
+            class="trash-preview"
+            id={`trash-${slug}`}
+            aria-labelledby={`trash-${slug}-title`}
+            data-trash-preview={slug}
+          >
+            <h2 class="trash-preview__title" id={`trash-${slug}-title`} tabindex="-1">
+              {name}
+            </h2>
+            <p class="trash-preview__date">
+              {t('trash.deleted')} <time datetime={deleted}>{longDate(deleted)}</time>
+            </p>
+            <div class="trash-preview__body">
+              <Content />
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </Window>
+</BaseLayout>
+
+<script>
+  import '@/scripts/trash';
+</script>
+
+<style>
+  .trash {
+    display: grid;
+    min-block-size: 100%;
+  }
+
+  .trash__main {
+    display: grid;
+    align-content: start;
+    gap: var(--space-l);
+    padding: var(--space-l) var(--gutter);
+  }
+
+  .trash__head {
+    display: grid;
+    gap: var(--space-3xs);
+  }
+
+  .trash__count,
+  .trash__hint {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .trash__section {
+    display: grid;
+    gap: var(--space-s);
+  }
+
+  .trash__section[hidden],
+  .trash__hint[hidden] {
+    display: none;
+  }
+
+  .trash__group {
+    color: var(--text-muted);
+    font-family: var(--font-heading);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+  }
+
+  .trash__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+    gap: var(--space-s);
+  }
+
+  .trash__grid > li {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+  }
+
+  /* ---------- Fichier : feuille au coin replié, extension en bandeau ---------- */
+  .trash-file {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+    inline-size: 100%;
+    padding: var(--space-xs) var(--space-3xs);
+    border-radius: var(--radius-control);
+    color: var(--text-strong);
+    text-decoration: none;
+  }
+
+  .trash-file:hover {
+    background-color: var(--glass-tint-clear);
+  }
+
+  .trash-file[aria-current='true'] {
+    background-color: var(--accent-wash);
+  }
+
+  .trash-file__page {
+    position: relative;
+    display: grid;
+    align-content: end;
+    inline-size: 3rem;
+    block-size: 3.75rem;
+    padding: var(--space-3xs);
+    background: linear-gradient(225deg, transparent 0.6rem, var(--color-white) 0.6rem);
+    filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.3));
+  }
+
+  .trash-file__page::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto auto;
+    inline-size: 0.85rem;
+    block-size: 0.85rem;
+    background: linear-gradient(225deg, transparent 50%, var(--color-graphite-300) 50%);
+  }
+
+  .trash-file__lines {
+    position: absolute;
+    inset: 1.1rem 0.45rem auto;
+    block-size: 1.2rem;
+    background: repeating-linear-gradient(var(--color-graphite-200) 0 2px, transparent 2px 6px);
+  }
+
+  .trash-file__ext {
+    position: relative;
+    justify-self: stretch;
+    border-radius: 2px;
+    background-color: var(--matter-700);
+    color: var(--color-white);
+    font-size: 0.625rem;
+    font-weight: var(--weight-bold);
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  .trash-file__name {
+    max-inline-size: 100%;
+    font-size: var(--text-xs);
+    line-height: var(--leading-ui);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  /* Icône du bureau remise dans la corbeille (clonée par le script) et son bouton. */
+  .trash__grid :global(.trash-item) {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+  }
+
+  .trash__grid :global(.trash-item .desktop-file__name) {
+    color: var(--text-strong);
+    text-shadow: none;
+  }
+
+  .trash__grid :global(.trash-item__restore) {
+    padding: var(--space-3xs) var(--space-xs);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--button-glass);
+    box-shadow: var(--button-glass-shadow);
+    color: var(--text-strong);
+    font-size: var(--text-xs);
+  }
+
+  .trash__grid :global(.trash-item__restore:hover) {
+    background: var(--button-glass-hover);
+  }
+
+  /* ---------- Aperçu ---------- */
+  .trash__preview {
+    display: grid;
+    align-content: start;
+    gap: var(--space-xl);
+    padding: var(--space-l) var(--gutter) var(--space-2xl);
+    border-block-start: 1px solid var(--line);
+  }
+
+  .trash__preview[hidden],
+  .trash-preview[hidden] {
+    display: none;
+  }
+
+  .trash-preview {
+    display: grid;
+    gap: var(--space-2xs);
+    max-inline-size: var(--measure);
+  }
+
+  .trash-preview__title {
+    font-family: var(--font-mono);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    overflow-wrap: anywhere;
+  }
+
+  .trash-preview__title:focus {
+    outline: none;
+  }
+
+  .trash-preview__date {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .trash-preview__body {
+    margin-block-start: var(--space-xs);
+    line-height: var(--leading-body);
+  }
+
+  .trash-preview__body > :global(* + *) {
+    margin-block-start: var(--space-s);
+  }
+
+  /* Fenêtre large : la grille à gauche, l'aperçu à droite, comme le panneau d'aperçu du Finder. */
+  @container window (min-width: 44rem) {
+    .trash {
+      grid-template-columns: minmax(0, 1fr) 18rem;
+    }
+
+    .trash__preview {
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--line);
+      background-color: var(--surface-raised);
+    }
+  }
+</style>

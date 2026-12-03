@@ -1,7 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "PowerShell(& \"C:\\\\Users\\\\lucas\\\\Documents\\\\IUT\\\\export-claude-session.ps1\")"
-    ]
-  }
-}

@@ -1,0 +1,37 @@
+---
+/**
+ * Monogramme « LG », version Tangente : le jambage du L sert de bord au G. Deux traits arrondis
+ * sur une grille de 100, couleur du texte (`currentColor`). Décoratif : le nom accessible est
+ * porté par l'élément parent (bouton du menu, lien).
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg
+  class:list={['monogram', className]}
+  viewBox="0 0 100 100"
+  aria-hidden="true"
+  focusable="false"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M28 14 V84 H84"></path>
+  <path d="M74.4 31.6 A26 26 0 1 0 82 50 H60"></path>
+</svg>
+
+<style>
+  @layer components {
+    .monogram {
+      inline-size: 1.15em;
+      block-size: 1.15em;
+      flex: none;
+    }
+  }
+</style>

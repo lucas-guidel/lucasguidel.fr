@@ -1,0 +1,57 @@
+---
+/**
+ * Pastille rouge sur l'icône d'une appli (Messages à l'arrivée) : masquée dans le HTML, affichée
+ * et retirée par `scripts/desktop/notifications.ts`. Le lien parent doit être positionné.
+ */
+import { getTranslator, toLocale } from '@/i18n/utils';
+
+interface Props {
+  app: string;
+}
+
+const { app } = Astro.props;
+const t = getTranslator(toLocale(Astro.currentLocale));
+---
+
+<span class="app-badge" data-app-badge={app} hidden>
+  <span aria-hidden="true">1</span>
+  <span class="sr-only">{t('badge.newMessage')}</span>
+</span>
+
+<style>
+  @layer components {
+    .app-badge {
+      position: absolute;
+      z-index: 2;
+      /* Coin supérieur droit de l'icône, même quand le libellé est plus large qu'elle. */
+      inset: -0.3rem auto auto calc(50% + var(--app-icon-size, var(--dock-icon)) / 2 - 0.95rem);
+      display: grid;
+      place-items: center;
+      min-inline-size: 1.25rem;
+      block-size: 1.25rem;
+      padding-inline: 0.3rem;
+      border-radius: var(--radius-pill);
+      background-color: var(--light-close);
+      color: var(--color-white);
+      font-size: var(--text-2xs);
+      font-weight: var(--weight-bold);
+      box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+    }
+
+    .app-badge[hidden] {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .app-badge:not([hidden]) {
+        animation: badge-in var(--dur-spring) var(--ease-spring);
+      }
+    }
+
+    @keyframes badge-in {
+      from {
+        scale: 0;
+      }
+    }
+  }
+</style>
