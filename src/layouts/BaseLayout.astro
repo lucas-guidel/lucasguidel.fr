@@ -8,6 +8,7 @@ import MenuBar from '@/components/MenuBar.astro';
 import Notifications from '@/components/Notifications.astro';
 import PreferencesBoot from '@/components/PreferencesBoot.astro';
 import Spotlight from '@/components/Spotlight.astro';
+import StructuredData, { type JsonValue } from '@/components/StructuredData.astro';
 import Wallpaper from '@/components/Wallpaper.astro';
 import type { WindowAppId } from '@/data/apps';
 import { LOCALES, DEFAULT_LOCALE, OG_LOCALES, type Locale } from '@/i18n/locales';
@@ -27,9 +28,11 @@ interface Props {
   noindex?: boolean;
   /** Image de partage propre à la page (chemin du site). Par défaut, l'image générale de la langue. */
   ogImage?: string | undefined;
+  /** Données structurées propres à la page (ex. `CreativeWork` d'un projet), ajoutées au JSON-LD. */
+  structuredData?: { [key: string]: JsonValue } | undefined;
 }
 
-const { route, paths, title, description, noindex = false, ogImage } = Astro.props;
+const { route, paths, title, description, noindex = false, ogImage, structuredData } = Astro.props;
 const locale = toLocale(Astro.currentLocale);
 const t = getTranslator(locale);
 
@@ -105,6 +108,14 @@ const seo = ownPath
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
+    {seo && !noindex && (
+      <StructuredData
+        locale={locale}
+        url={seo.canonical}
+        profile={route === 'home' || route === 'about'}
+        extra={structuredData}
+      />
+    )}
     <Font cssVariable="--font-geist" preload />
     <Font cssVariable="--font-geist-mono" />
     <Font cssVariable="--font-fraunces" />

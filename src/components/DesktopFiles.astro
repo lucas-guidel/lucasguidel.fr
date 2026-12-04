@@ -3,7 +3,8 @@
  * Icônes posées sur le bureau (ordinateur seulement), en colonne en haut à droite comme sur le
  * Mac : les applis du site (toutes sauf LinkedIn et GitHub, gardés dans le dock ; le CV est
  * `cv.pdf`), `cv.pdf` (dès que le PDF est renseigné dans `profile.ts`, ouvert dans un nouvel
- * onglet) et un dossier par projet (ouvert dans la fenêtre Projets). Avec JS, chaque icône se déplace à
+ * onglet) et un dossier pour chaque projet choisi dans `data/desktop.ts` (ouvert dans la fenêtre
+ * Projets ; les autres projets restent dans l'appli). Avec JS, chaque icône se déplace à
  * la souris ; sa place est gardée dans le navigateur (`scripts/desktop/desktop-icons.ts`).
  * Un clic ouvre, un glisser déplace. Liane (le jeu) est posée avec les applis ; la Corbeille est
  * fixée en bas à droite : on y glisse les icônes pour les jeter (`scripts/desktop/trash-store.ts`).
@@ -12,13 +13,14 @@ import AppIcon from '@/components/AppIcon.astro';
 import { getCollection } from 'astro:content';
 import { desktopApps, siteApps } from '@/data/apps';
 import { getProjects, projectPath, projectSlug } from '@/data/projects';
+import { onDesktop } from '@/data/desktop';
 import { PROFILE } from '@/data/profile';
 import { getTranslator, toLocale } from '@/i18n/utils';
 
 const locale = toLocale(Astro.currentLocale);
 const t = getTranslator(locale);
 const cv = PROFILE.cv[locale];
-const projects = await getProjects(locale);
+const projects = (await getProjects(locale)).filter((project) => onDesktop(projectSlug(project)));
 const apps = siteApps(locale).filter((app) => !app.external && app.id !== 'cv');
 const [vine, trash] = desktopApps(locale);
 /** Fichiers « clins d'œil » de la corbeille : leur nombre décide de l'icône pleine ou vide. */

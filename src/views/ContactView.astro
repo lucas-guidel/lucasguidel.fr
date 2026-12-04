@@ -22,7 +22,7 @@ const t = getTranslator(toLocale(Astro.currentLocale));
 const title = t('page.contact.title');
 ---
 
-<BaseLayout route="contact" title={`${title} | Lucas Guidel`} description={t('contact.lead')}>
+<BaseLayout route="contact" title={t('seo.contact.title')} description={t('contact.lead')}>
   <Window title={CONTACT_FORM_AVAILABLE ? t('mail.new') : title} app="contact">
     {CONTACT_FORM_AVAILABLE && (
       <ToolbarButton

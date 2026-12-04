@@ -1,0 +1,82 @@
+---
+/**
+ * Données structurées (JSON-LD, schema.org) pour les moteurs de recherche : la personne
+ * (Lucas Guidel), le site, et selon la page un profil (accueil, À propos) ou une œuvre (projet,
+ * passée en `extra`). Un script `application/ld+json` n'est pas exécuté : la CSP ne le bloque pas.
+ */
+import { getImage } from 'astro:assets';
+import { getAbout } from '@/data/about';
+import { PROFILE } from '@/data/profile';
+import type { Locale } from '@/i18n/locales';
+import { getTranslator } from '@/i18n/utils';
+
+export type JsonValue =
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+
+interface Props {
+  locale: Locale;
+  /** Adresse canonique de la page. */
+  url: URL;
+  /** Page de profil (accueil, À propos) : `ProfilePage` centrée sur la personne. */
+  profile?: boolean;
+  /** Nœud propre à la page (ex. `CreativeWork` d'un projet). */
+  extra?: { [key: string]: JsonValue } | undefined;
+}
+
+const { locale, url, profile = false, extra } = Astro.props;
+const t = getTranslator(locale);
+const site = Astro.site ?? url;
+const home = new URL('/', site).href;
+const personId = `${home}#person`;
+const websiteId = `${home}#website`;
+
+const { photo } = (await getAbout(locale)).data;
+const portrait = photo
+  ? await getImage({ src: photo, width: 512, height: 512, fit: 'cover', format: 'jpg' })
+  : undefined;
+
+const sameAs = [PROFILE.linkedin, PROFILE.github].filter((link): link is string => link !== null);
+
+const person: { [key: string]: JsonValue } = {
+  '@type': 'Person',
+  '@id': personId,
+  name: PROFILE.name,
+  url: home,
+  jobTitle: t('seo.jobTitle'),
+  description: t('meta.description'),
+  address: { '@type': 'PostalAddress', addressLocality: 'Troyes', addressCountry: 'FR' },
+  affiliation: { '@type': 'CollegeOrUniversity', name: t('seo.school') },
+  sameAs,
+  ...(portrait && { image: new URL(portrait.src, site).href }),
+};
+
+const website: { [key: string]: JsonValue } = {
+  '@type': 'WebSite',
+  '@id': websiteId,
+  url: home,
+  name: PROFILE.name,
+  inLanguage: locale,
+  author: { '@id': personId },
+};
+
+const page: { [key: string]: JsonValue } | undefined = profile
+  ? {
+      '@type': 'ProfilePage',
+      url: url.href,
+      inLanguage: locale,
+      isPartOf: { '@id': websiteId },
+      mainEntity: { '@id': personId },
+    }
+  : extra
+    ? { ...extra, url: url.href, inLanguage: locale, author: { '@id': personId } }
+    : undefined;
+
+const graph: JsonValue[] = page ? [person, website, page] : [person, website];
+// `<` échappé : le contenu ne peut pas fermer la balise `<script>`.
+const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll(
+  '<',
+  '\\u003c',
+);
+---
+
+<script type="application/ld+json" is:inline set:html={json} />

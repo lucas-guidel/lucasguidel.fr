@@ -85,7 +85,7 @@ const pane = [...notes, ...legal].sort(
 <BaseLayout
   route="notes"
   paths={ROUTES[selected ?? 'notes']}
-  title={`${opened?.data.title ?? title} | Lucas Guidel`}
+  title={opened ? `${opened.data.title} | Lucas Guidel` : t('seo.notes.title')}
   description={opened?.data.description ?? t('notes.description')}
 >
   <Window title={title} app="notes">

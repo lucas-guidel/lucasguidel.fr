@@ -35,7 +35,7 @@ const count = (n: number): string =>
   t(n === 1 ? 'finder.count.one' : 'finder.count.other').replace('{n}', String(n));
 ---
 
-<BaseLayout route="projects" title={`${title} | Lucas Guidel`} description={t('projects.lead')}>
+<BaseLayout route="projects" title={t('seo.projects.title')} description={t('seo.projects.description')}>
   <Window title={title} app="projects">
     <p
       slot="toolbar"

@@ -11,6 +11,7 @@
  * La Corbeille (`data-desktop-pinned`) est fixée dans la case du bas, à droite, et ne se déplace
  * pas. Une icône lâchée sur elle y part (`trash-store.ts`) ; remise, elle reprend une case libre.
  */
+import { DESKTOP_LAYOUT, type DesktopCell } from '@/data/desktop';
 import { playSound } from '@/scripts/sound/sounds';
 import { getTrash, syncTrashState, trashIcon } from './trash-store';
 
@@ -18,40 +19,7 @@ const STORAGE_KEY = 'lg:desktop-grid';
 const DRAG_THRESHOLD_PX = 4;
 const DESKTOP = window.matchMedia('(min-width: 64rem)');
 
-interface Cell {
-  col: number;
-  row: number;
-}
-
-/**
- * Disposition par défaut, choisie par Lucas (colonne 0 = la plus à droite, ligne 0 = en haut) :
- * les applis en bloc à droite, `cv.pdf` à part en haut, les dossiers de projets au milieu. Une
- * case enregistrée par le visiteur l'emporte ; une case qui ne tient pas à l'écran est remplacée
- * par la première libre.
- */
-const DEFAULT_CELLS: Record<string, Cell> = {
-  'app-contact': { col: 0, row: 0 },
-  'app-about': { col: 1, row: 0 },
-  'app-projects': { col: 2, row: 0 },
-  'app-notes': { col: 0, row: 1 },
-  'app-settings': { col: 1, row: 1 },
-  'app-vine': { col: 0, row: 2 },
-  'app-messages': { col: 1, row: 2 },
-  cv: { col: 6, row: 0 },
-};
-
-/**
- * Dossiers de projets, dans l'ordre des projets : colonne 4 à partir de la ligne 2, l'un sous
- * l'autre ; quand elle est pleine, les colonnes à sa gauche (5, 6 sous `cv.pdf`, 7), puis la 3
- * en dernier recours (collée aux applis). Jamais les colonnes des applis.
- */
-const PROJECT_COLUMNS: readonly Cell[] = [
-  { col: 4, row: 2 },
-  { col: 5, row: 1 },
-  { col: 6, row: 1 },
-  { col: 7, row: 0 },
-  { col: 3, row: 0 },
-];
+type Cell = DesktopCell;
 
 function load(): Record<string, Cell> {
   try {
@@ -175,36 +143,18 @@ export function initDesktopIcons(): void {
         taken.add(key(wanted));
       }
     }
-    // Puis la disposition par défaut, pour les icônes sans case enregistrée.
+    // Puis la disposition par défaut (`data/desktop.ts`), pour les icônes sans case enregistrée.
     const fits = (cell: Cell): boolean =>
       cell.col < g.cols && cell.row < g.rows && !taken.has(key(cell));
     for (const icon of icons) {
       const id = idOf(icon);
-      const wanted = DEFAULT_CELLS[id];
+      const wanted = DESKTOP_LAYOUT[id];
       if (next[id] || !wanted) continue;
       // Écran étroit : même ligne, dans la dernière colonne disponible.
       const preset = { col: Math.min(wanted.col, g.cols - 1), row: wanted.row };
       if (fits(preset)) {
         next[id] = preset;
         taken.add(key(preset));
-      }
-    }
-    const projectCell = (): Cell | undefined => {
-      for (const start of PROJECT_COLUMNS) {
-        for (let row = start.row; row < g.rows; row += 1) {
-          const cell = { col: start.col, row };
-          if (fits(cell)) return cell;
-        }
-      }
-      return undefined;
-    };
-    for (const icon of icons) {
-      const id = idOf(icon);
-      if (next[id] || !id.startsWith('project-')) continue;
-      const cell = projectCell();
-      if (cell) {
-        next[id] = cell;
-        taken.add(key(cell));
       }
     }
     for (const icon of icons) {

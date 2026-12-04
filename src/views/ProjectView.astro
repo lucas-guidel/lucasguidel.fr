@@ -36,6 +36,16 @@ const position = siblings.findIndex((entry) => entry.id === project.id);
 const previous = siblings[position - 1];
 const next = siblings[position + 1];
 const pathOf = (entry: Project): string => projectPath(projectSlug(entry), locale);
+
+// Données structurées : le projet comme œuvre de Lucas (adresse, langue et auteur ajoutés par le layout).
+const work = {
+  '@type': 'CreativeWork',
+  name: title,
+  description: summary,
+  dateCreated: start,
+  keywords: tools,
+  ...(shareImage && { image: new URL(shareImage.src, Astro.site).href }),
+};
 ---
 
 <BaseLayout
@@ -44,6 +54,7 @@ const pathOf = (entry: Project): string => projectPath(projectSlug(entry), local
   title={`${title} | Lucas Guidel`}
   description={summary}
   ogImage={shareImage?.src}
+  structuredData={work}
 >
   <Window title={title} app="projects">
     <Fragment slot="toolbar">

@@ -1,7 +1,16 @@
 import type { Locale } from './locales';
 
 const FR = {
-  'meta.title': 'Lucas Guidel, étudiant en BUT MMI',
+  'meta.title': 'Lucas Guidel, portfolio de développeur web et designer',
+  'seo.projects.title': 'Projets web et design de Lucas Guidel, étudiant en BUT MMI',
+  'seo.projects.description':
+    'Les projets de Lucas Guidel en BUT MMI à Troyes : sites web en PHP et MySQL, identités visuelles, packaging, stratégie de communication, podcast et vidéo.',
+  'seo.about.title': 'À propos de Lucas Guidel, étudiant en BUT MMI à Troyes',
+  'seo.contact.title': 'Contacter Lucas Guidel pour un stage en développement web',
+  'seo.messages.title': 'Stage, alternance, disponibilités : les réponses de Lucas Guidel',
+  'seo.notes.title': 'Notes et veille web de Lucas Guidel',
+  'seo.jobTitle': 'Étudiant en BUT MMI, développeur web et designer',
+  'seo.school': 'IUT de Troyes',
   'meta.description':
     "Portfolio de Lucas Guidel, étudiant en BUT MMI : je développe des sites web, de la maquette à la mise en ligne. Stage recherché d'avril à juin 2027.",
   'meta.ogImageAlt':
@@ -263,7 +272,16 @@ export type UiKey = keyof typeof FR;
 export const UI: Record<Locale, Record<UiKey, string>> = {
   fr: FR,
   en: {
-    'meta.title': 'Lucas Guidel, multimedia student',
+    'meta.title': 'Lucas Guidel, web developer and designer portfolio',
+    'seo.projects.title': 'Web and design projects by Lucas Guidel, multimedia student',
+    'seo.projects.description':
+      'Projects by Lucas Guidel, multimedia student in Troyes, France: PHP and MySQL websites, visual identities, packaging, communication strategy, podcast and video.',
+    'seo.about.title': 'About Lucas Guidel, multimedia student in Troyes, France',
+    'seo.contact.title': 'Contact Lucas Guidel for a web development internship',
+    'seo.messages.title': 'Internship, work-study, availability: answers from Lucas Guidel',
+    'seo.notes.title': 'Notes and web watch by Lucas Guidel',
+    'seo.jobTitle': 'Multimedia student (BUT MMI), web developer and designer',
+    'seo.school': 'IUT de Troyes',
     'meta.description':
       'Portfolio of Lucas Guidel, multimedia student (BUT MMI): I build websites, from mockup to launch. Looking for an internship, April to June 2027.',
     'meta.ogImageAlt':
