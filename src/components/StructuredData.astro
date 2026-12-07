@@ -17,13 +17,16 @@ interface Props {
   locale: Locale;
   /** Adresse canonique de la page. */
   url: URL;
-  /** Page de profil (accueil, À propos) : `ProfilePage` centrée sur la personne. */
-  profile?: boolean;
+  /**
+   * `profile` : la page de référence sur Lucas (accueil), `ProfilePage`. `about` : page À propos,
+   * `AboutPage`. Toutes deux proposent le logo comme vignette dans les résultats de recherche.
+   */
+  kind?: 'profile' | 'about' | undefined;
   /** Nœud propre à la page (ex. `CreativeWork` d'un projet). */
   extra?: { [key: string]: JsonValue } | undefined;
 }
 
-const { locale, url, profile = false, extra } = Astro.props;
+const { locale, url, kind, extra } = Astro.props;
 const t = getTranslator(locale);
 const site = Astro.site ?? url;
 const home = new URL('/', site).href;
@@ -59,13 +62,17 @@ const website: { [key: string]: JsonValue } = {
   author: { '@id': personId },
 };
 
-const page: { [key: string]: JsonValue } | undefined = profile
+// Logo carré (`npm run icons`) : vignette préférée plutôt qu'une photo du fond d'écran.
+const logo = new URL('/logo.png', site).href;
+
+const page: { [key: string]: JsonValue } | undefined = kind
   ? {
-      '@type': 'ProfilePage',
+      '@type': kind === 'profile' ? 'ProfilePage' : 'AboutPage',
       url: url.href,
       inLanguage: locale,
       isPartOf: { '@id': websiteId },
-      mainEntity: { '@id': personId },
+      [kind === 'profile' ? 'mainEntity' : 'about']: { '@id': personId },
+      primaryImageOfPage: { '@type': 'ImageObject', url: logo, width: 1200, height: 1200 },
     }
   : extra
     ? { ...extra, url: url.href, inLanguage: locale, author: { '@id': personId } }

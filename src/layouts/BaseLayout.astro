@@ -112,7 +112,7 @@ const seo = ownPath
       <StructuredData
         locale={locale}
         url={seo.canonical}
-        profile={route === 'home' || route === 'about'}
+        kind={route === 'home' ? 'profile' : route === 'about' ? 'about' : undefined}
         extra={structuredData}
       />
     )}

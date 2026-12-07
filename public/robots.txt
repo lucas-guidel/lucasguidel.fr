@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+# Photos du fond d'écran (src/assets/wallpaper, seules images dont le nom commence par un chiffre) :
+# décoratives, à garder hors des vignettes des résultats de recherche.
+Disallow: /_astro/0
 
 Sitemap: https://lucasguidel.fr/sitemap-index.xml
