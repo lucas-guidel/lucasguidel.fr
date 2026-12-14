@@ -4,4 +4,4 @@ Allow: /
 # décoratives, à garder hors des vignettes des résultats de recherche.
 Disallow: /_astro/0
 
-Sitemap: https://lucasguidel.fr/sitemap-index.xml
+Sitemap: https://portfolio.lucasguidel.fr/sitemap-index.xml
