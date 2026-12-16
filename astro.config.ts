@@ -8,7 +8,7 @@ import { LAYER_ORDER } from './src/styles/layer-order';
 const PRIVATE_PATHS = ['/styleguide/', '/404/', '/reglages/', '/en/settings/'];
 
 export default defineConfig({
-  site: 'https://lucasguidel.fr',
+  site: 'https://portfolio.lucasguidel.fr',
   trailingSlash: 'always',
 
   i18n: {
